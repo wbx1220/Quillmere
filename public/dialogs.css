@@ -1,0 +1,91 @@
+dialog {
+  --dialog-padding: 22px;
+  width: min(420px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: 0 var(--dialog-padding) var(--dialog-padding);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 12px 40px rgb(17 29 46 / 22%);
+  font-size: 13px;
+}
+
+dialog::backdrop { background: rgb(19 30 44 / 44%); }
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  margin: 0 calc(-1 * var(--dialog-padding)) 18px;
+  padding-inline: var(--dialog-padding);
+  border-bottom: 1px solid var(--border);
+}
+.dialog-header h2 { margin: 0; font-size: 18px; line-height: 1.4; font-weight: 600; }
+.dialog-header .icon-button { width: 30px; height: 30px; color: var(--muted); }
+.dialog-header .icon-button:hover { color: var(--ink); background: var(--soft); }
+dialog label { font-size: 13px; font-weight: 600; }
+dialog input, dialog select, #main-form select {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  min-height: 34px;
+  margin-top: 5px;
+  padding: 6px 9px;
+  border: 1px solid #aab5c1;
+  border-radius: 4px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+}
+dialog input:focus-visible, dialog select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+dialog :is(input, select):disabled { color: var(--muted); background: var(--soft); }
+dialog p { margin: 6px 0 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
+dialog p:empty { margin: 0; }
+dialog .error-text { color: #a12835; }
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 15px;
+  border-top: 1px solid var(--border);
+  margin-top: 18px;
+}
+dialog .primary-button, dialog .secondary-button {
+  min-height: 32px;
+  padding: 5px 13px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 550;
+}
+dialog .primary-button { color: #fff; background: var(--accent); }
+dialog .primary-button:hover:enabled { background: color-mix(in srgb, var(--accent) 86%, #000); }
+dialog .secondary-button { color: var(--ink); background: #fff; border-color: #b8c2cd; }
+dialog .secondary-button:hover:enabled { background: var(--soft); }
+#main-form select { margin-bottom: 12px; }
+#transfer-dialog { width: min(480px, calc(100% - 24px)); }
+#transfer-dialog input[type=file] { padding: 4px; font-size: 13px; }
+#transfer-dialog input::file-selector-button {
+  margin-right: 8px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--soft);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  dialog { --dialog-padding: 16px; }
+  .dialog-header { min-height: 50px; margin-bottom: 15px; }
+}

@@ -1,0 +1,20 @@
+#source-wrap-toggle[aria-pressed="false"] > span { visibility: hidden; }
+
+.source-input { scrollbar-gutter: stable; }
+[data-soft-wrap] .source-highlight, [data-soft-wrap] .source-input,
+[data-soft-wrap] #review-markup { white-space: pre-wrap; overflow-wrap: break-word; }
+[data-soft-wrap] .source-input { overflow-x: hidden; }
+[data-soft-wrap] #highlight, [data-soft-wrap] .draft-measure {
+  width: var(--source-width, 100%);
+  min-width: 0;
+}
+.draft-measure {
+  visibility: hidden;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: max-content;
+  font: inherit;
+  padding: var(--editor-pad) 15px 30px 0;
+}
+#line-numbers { position: relative; padding: 0; }
+#line-numbers > span { position: absolute; right: 10px; }

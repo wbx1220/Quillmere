@@ -1,0 +1,13 @@
+node_modules/
+data/
+*.log
+__pycache__/
+.env
+.env.*
+!.env.example
+/public/quillmere-launch-*.txt
+
+# Local comparison runs include machine paths, service output and third-party PDFs.
+/benchmark/runs/
+/benchmark/ce/runs/
+/benchmark/published-reference/

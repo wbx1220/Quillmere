@@ -1,0 +1,27 @@
+\documentclass[UTF8,11pt,a4paper,fontset=fandol]{ctexart}
+\usepackage[a4paper,margin=26mm]{geometry}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{214D46}
+
+\title{有限采样下的信号重建}
+\author{Quillmere 研究笔记}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+连续信号经过等间距采样后，会留下有限个观测值。本文以一个正弦信号为例，说明采样间隔如何影响频率辨识，并给出避免混叠的条件。
+\end{abstract}
+
+\section{从连续信号到离散观测}
+设信号的频率为 $f_0$，采样间隔为 $T$。第 $n$ 次观测的结果可以写成
+\begin{equation}
+  x[n] = \sin(2\pi f_0 nT).
+  \label{eq:sample}
+\end{equation}
+有限序列记录了各个采样时刻的幅度。要从这些点辨认原来的信号，还需要明确频率范围。
+
+\input{sections/reconstruction}
+\end{document}

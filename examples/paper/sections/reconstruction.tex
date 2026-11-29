@@ -1,0 +1,8 @@
+\section{采样率与频率辨识}
+记采样率为 $f_s=1/T$。将式~\eqref{eq:sample} 中的 $f_0$ 换成 $f_0+f_s$，每个样本的相位都会增加 $2\pi n$，观测值因而完全相同。
+
+\begin{center}
+  \color{ink}\large\bfseries 对带限信号，可取 $f_s > 2 f_{\max}$。
+\end{center}
+
+例如，要记录一个最高频率为 400 Hz 的信号，1 kHz 的采样率满足上述条件。对于同一段有限长度的记录，测量噪声及截断仍会影响重建精度。

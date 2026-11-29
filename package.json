@@ -1,0 +1,21 @@
+{
+  "name": "quillmere-latex-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Quillmere · 本地 LaTeX 写作工具",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "ot": "0.0.15",
+    "pdfjs-dist": "6.5.438",
+    "yauzl": "3.4.0"
+  }
+}

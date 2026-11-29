@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Quillmere · LaTeX Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/quillmere.svg">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/dialogs.css">
+  <link rel="stylesheet" href="/members.css">
+  <link rel="stylesheet" href="/cursors.css">
+  <link rel="stylesheet" href="/comments.css">
+  <link rel="stylesheet" href="/review.css">
+  <link rel="stylesheet" href="/source-wrap.css">
+  <link rel="stylesheet" href="/visual-editor.css">
+  <link rel="stylesheet" href="/synctex.css">
+  <script src="/vendor/ot/text-operation.js"></script>
+  <script src="/vendor/ot/undo-manager.js"></script>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="app-menus">
+      <a id="project-home" class="brand" href="/" title="返回项目首页" aria-label="返回项目首页"><img class="brand-mark" src="/quillmere.svg" alt=""><strong>Quillmere</strong></a>
+      <details class="command-menu owner-only"><summary>文件</summary><div class="menu">
+        <button data-trigger="new-project"><span data-icon="plus"></span>新建项目</button>
+        <button data-trigger="add-file"><span data-icon="filePlus"></span>新建文件</button>
+        <button data-trigger="upload-images"><span data-icon="image"></span>上传图片</button>
+        <hr><button data-trigger="import-project"><span data-icon="upload"></span>导入 Overleaf ZIP</button>
+        <button data-trigger="export-project"><span data-icon="archive"></span>导出源码 ZIP</button>
+        <hr><button data-trigger="choose-main"><span data-icon="settings"></span>主文档与编译器</button>
+      </div></details>
+      <details class="command-menu edit-menu"><summary aria-label="编辑菜单"><span class="menu-word">编辑</span><span class="mobile-menu-icon" data-icon="more"></span></summary><div class="menu">
+        <button data-editor-command="undo"><span data-icon="undo"></span>撤销</button>
+        <button data-editor-command="redo"><span data-icon="redo"></span>重做</button>
+        <hr><button data-trigger="find-toggle"><span data-icon="search"></span>在文件中查找</button>
+        <button id="source-wrap-toggle" aria-pressed="true"><span data-icon="check"></span>源码自动换行</button>
+      </div></details>
+      <div class="layout-control"><button id="layout-toggle" class="menu-trigger" aria-expanded="false" aria-controls="layout-menu">视图</button>
+        <div class="menu" id="layout-menu" hidden>
+          <button data-layout-choice="split"><span data-icon="split"></span>源码与 PDF 并排</button>
+          <button data-layout-choice="edit"><span data-icon="code"></span>仅源码</button>
+          <button data-layout-choice="preview"><span data-icon="paper"></span>仅 PDF</button>
+        </div>
+      </div>
+    </div>
+    <div class="project-control">
+      <button id="project-picker" class="project-picker" aria-expanded="false" aria-controls="project-menu">
+        <span data-icon="folder"></span><span id="project-name">打开项目</span><span data-icon="chevronDown"></span>
+      </button>
+      <div id="project-menu" class="menu" hidden>
+        <button id="project-home-menu"><span data-icon="arrowLeft"></span>返回项目首页</button>
+        <hr>
+        <div class="menu-title">我的项目</div>
+        <div id="project-list"></div>
+        <button id="import-project"><span data-icon="upload"></span>导入 Overleaf ZIP</button>
+        <button id="export-project"><span data-icon="archive"></span>导出源码 ZIP</button>
+        <button id="choose-main"><span data-icon="texFile"></span>主文档与编译器</button>
+        <button class="new-project" id="new-project"><span data-icon="plus"></span>新建项目</button>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="save" class="save-button" title="保存全部文件 (Ctrl / ⌘ + S)"><span data-icon="checkCloud"></span><span id="save-label" aria-live="polite">已保存</span></button>
+      <button id="quick-compile" class="icon-button owner-only" title="编译并预览" aria-label="编译并预览" disabled><span data-icon="play"></span></button>
+      <button id="share-open" class="share-button" disabled><span data-icon="share"></span>分享</button>
+    </div>
+  </header>
+  <nav class="mobile-tabs" aria-label="工作区视图">
+    <button data-view="files"><span data-icon="files"></span>文件</button>
+    <button data-view="edit" aria-pressed="true"><span data-icon="code"></span>编辑</button>
+    <button data-view="preview"><span data-icon="panel"></span>预览</button>
+  </nav>
+  <main class="workspace" data-view="edit">
+    <nav class="activity-rail" aria-label="编辑器工具">
+      <button id="files-toggle" class="rail-button" title="文件栏" aria-label="文件栏" aria-controls="files-pane" aria-expanded="true"><span data-icon="files"></span></button>
+      <button id="find-toggle" class="rail-button" aria-label="在文件中查找" title="在文件中查找 (Ctrl / ⌘ + F)" aria-expanded="false" aria-controls="find-bar" disabled><span data-icon="search"></span></button>
+      <button id="comments-toggle" class="rail-button" aria-label="选区评论" title="选区评论" aria-expanded="false" aria-controls="comments-panel"><span data-icon="comment"></span></button>
+      <button id="review-open" class="rail-button" aria-label="文稿修订" title="文稿修订" aria-controls="review-panel" aria-expanded="false"><span data-icon="review"></span></button>
+      <button class="rail-button rail-settings owner-only" data-trigger="choose-main" aria-label="主文档与编译器" title="主文档与编译器"><span data-icon="settings"></span></button>
+    </nav>
+    <aside id="files-pane" class="files-pane" aria-label="项目导航">
+      <div class="panel-title"><h2>项目文件</h2><div class="file-actions">
+        <button class="icon-button" id="upload-images" title="上传图片" aria-label="上传图片"><span data-icon="imagePlus"></span></button>
+        <button class="icon-button" id="add-file" title="新建文件" aria-label="新建文件"><span data-icon="filePlus"></span></button>
+      </div></div>
+      <div class="file-tree" id="file-tree" aria-label="文件列表"></div>
+      <section class="outline">
+        <button class="outline-title" id="outline-toggle" aria-expanded="true" aria-controls="outline-items"><span data-icon="listTree"></span>文档大纲<span data-icon="chevronDown"></span></button>
+        <div id="outline-items"></div>
+      </section>
+    </aside>
+    <section id="editor-pane" class="editor-pane" aria-label="源码编辑">
+      <div class="editor-tools"><div class="mode-switch" role="group" aria-label="编辑模式">
+        <button type="button" id="source-mode" aria-label="源码编辑" aria-pressed="true"><span id="editor-kind" data-icon="code"></span><span id="editor-title">源码</span></button>
+        <button type="button" id="visual-mode" aria-label="可视化编辑" aria-pressed="false" hidden>可视化</button>
+      </div>
+        <div class="tool-group" aria-label="编辑历史">
+          <button class="icon-button" data-editor-command="undo" title="撤销我的修改" aria-label="撤销我的修改"><span data-icon="undo"></span></button>
+          <button class="icon-button" data-editor-command="redo" title="重做我的修改" aria-label="重做我的修改"><span data-icon="redo"></span></button>
+        </div>
+        <div class="tool-group" aria-label="LaTeX 格式">
+          <button class="icon-button type-tool" data-editor-command="bold" title="加粗" aria-label="加粗"><b>B</b></button>
+          <button class="icon-button type-tool" data-editor-command="italic" title="斜体" aria-label="斜体"><i>I</i></button>
+          <button class="icon-button type-tool" data-editor-command="math" title="行内公式" aria-label="行内公式">∑</button>
+        </div>
+        <div class="tool-group" id="visual-references" hidden>
+          <select id="visual-insert-reference" aria-label="插入引用" title="插入引用">
+            <option value="">引用</option><option value="citation">文献引用</option><option value="reference">交叉引用</option>
+          </select>
+          <button data-editor-command="citation" title="插入文献引用">文献引用</button>
+          <button data-editor-command="reference" title="插入交叉引用">交叉引用</button>
+        </div>
+      </div>
+      <div class="editor-tabbar"><div class="editor-tab"><span id="tab-icon" data-icon="texFile"></span><span id="active-directory" hidden></span><span id="active-filename">打开文件</span><span id="dirty-dot" hidden aria-label="有待保存的更改"></span></div><span id="main-tag" hidden>主文档</span></div>
+      <div class="find-bar" id="find-bar" hidden>
+        <input id="find-input" aria-label="查找文本" placeholder="在当前文件中查找" autocomplete="off">
+        <span id="find-result" aria-live="polite"></span>
+        <button id="find-next" class="icon-button" title="下一处" aria-label="下一处"><span data-icon="chevronDown"></span></button>
+        <button id="find-close" class="icon-button" title="关闭查找" aria-label="关闭查找"><span data-icon="x"></span></button>
+      </div>
+      <div id="draft-bar" class="draft-bar" hidden>
+        <span id="draft-message" role="status"></span>
+        <button id="draft-download" type="button">下载本地草稿</button>
+        <button id="use-latest" type="button" hidden>下载草稿并载入服务器版本</button>
+      </div>
+      <div class="editor-body" id="editor-body">
+        <div class="gutter" aria-hidden="true"><div id="line-numbers">1</div></div>
+        <div class="code-stack">
+          <div id="active-line" aria-hidden="true"></div>
+          <pre class="source-highlight" aria-hidden="true"><code id="highlight"></code></pre>
+          <textarea class="source-input" id="source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="soft" aria-label="LaTeX 源码" disabled></textarea>
+        </div>
+      </div>
+      <div id="visual-editor" aria-label="可视化文稿" hidden></div>
+      <section id="comments-panel" aria-label="选区评论" hidden></section>
+      <section id="review-panel" aria-label="文稿修订" hidden></section>
+      <div id="asset-view" class="asset-view" hidden>
+        <img id="asset-image" hidden alt="">
+        <div class="asset-details"><h3 id="asset-name"></h3><p id="asset-note" hidden></p>
+          <label for="asset-path">项目内路径</label><div class="copy-field"><input id="asset-path" readonly><button type="button" id="copy-path" aria-label="复制项目内路径">复制</button></div>
+          <div id="asset-figure" hidden><label for="asset-reference">LaTeX 插图引用</label><div class="copy-field"><input id="asset-reference" readonly><button type="button" id="copy-reference" aria-label="复制插图命令">复制</button></div></div>
+          <a id="asset-download" class="secondary-button" download>下载文件</a>
+        </div>
+      </div>
+    </section>
+    <div class="split-tools"><div id="pane-divider" role="separator" tabindex="0" aria-controls="editor-pane" aria-label="调整源码与 PDF 宽度" aria-orientation="vertical" title="拖动调整宽度，双击均分"></div>
+      <div class="sync-actions">
+        <button id="sync-to-pdf" title="定位到 PDF (Ctrl+Alt+J)" aria-label="定位到 PDF"><span data-icon="arrowRight"></span></button>
+        <button id="sync-to-source" title="定位到源码，也可以双击 PDF" aria-label="定位到源码"><span data-icon="arrowLeft"></span></button>
+      </div>
+    </div>
+    <section class="preview-pane" aria-label="PDF 预览">
+      <div class="preview-tools"><div class="build-tools">
+        <button id="compile" class="compile-button" title="编译主文档 (Ctrl / ⌘ + Enter)" disabled><span id="compile-icon" data-icon="play"></span><span id="compile-label">编译</span></button>
+        <button id="log-toggle" class="icon-button" title="编译日志" aria-label="编译日志" aria-controls="log-drawer" aria-expanded="false"><span data-icon="terminal"></span></button>
+        <a id="download" class="icon-button" title="下载 PDF" aria-label="下载 PDF" aria-disabled="true"><span data-icon="download"></span></a>
+      </div>
+      <div class="pdf-toolbar" id="pdf-toolbar">
+        <div class="toolbar-group" aria-label="页码">
+          <button id="previous-page" class="icon-button" title="上一页" aria-label="上一页" disabled><span data-icon="chevronLeft"></span></button>
+          <span id="page-counter" class="page-counter">— / —</span>
+          <button id="next-page" class="icon-button" title="下一页" aria-label="下一页" disabled><span data-icon="chevronRight"></span></button>
+        </div>
+        <div class="toolbar-group zoom-group" aria-label="缩放">
+          <button id="zoom-out" class="icon-button" title="缩小" aria-label="缩小" disabled><span data-icon="minus"></span></button>
+          <button id="fit-page" class="zoom-label" title="适应页宽" aria-label="适应页宽" disabled>适宽</button>
+          <button id="zoom-in" class="icon-button" title="放大" aria-label="放大" disabled><span data-icon="plus"></span></button>
+        </div>
+      </div>
+      </div>
+      <div class="pdf-stage" id="pdf-stage">
+        <div id="empty-preview" class="empty-preview"><span class="paper-icon" data-icon="paper"></span><strong id="preview-message">等待编译</strong><span id="preview-hint">编译主文档后即可预览 PDF</span></div>
+        <div id="pdf-page" hidden></div>
+        <iframe id="pdf-fallback" title="PDF 文档预览" hidden></iframe>
+      </div>
+    </section>
+  </main>
+  <section id="log-drawer" aria-label="编译日志" hidden>
+    <div class="panel-title"><h2><span data-icon="terminal"></span>编译日志</h2><button class="icon-button" id="close-log" aria-label="关闭日志" title="关闭日志"><span data-icon="x"></span></button></div>
+    <div class="log-body"><div id="error-list"></div><pre id="log-text">尚无编译记录。</pre></div>
+  </section>
+  <footer class="statusbar">
+    <span class="compile-status" id="compile-status" role="status"></span>
+    <span id="collab-status" role="status"></span>
+    <details id="online-members" hidden><summary>在线成员</summary><ul></ul></details>
+    <div class="cursor-info"><span id="cursor">行 1，列 1</span><span>UTF-8</span></div>
+  </footer>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <div class="dialog-header"><h2 id="share-title">邀请协作</h2><button id="share-close" type="button" class="icon-button" aria-label="关闭"><span data-icon="x"></span></button></div>
+    <div id="share-members"></div>
+  </dialog>
+  <dialog id="name-dialog">
+    <form id="name-form"><div class="dialog-header"><h2 id="dialog-title"></h2><button type="button" id="dialog-close" class="icon-button" aria-label="关闭"><span data-icon="x"></span></button></div>
+      <label id="dialog-label" for="name-input"></label><input id="name-input" required autocomplete="off" maxlength="200">
+      <p id="dialog-help"></p><p id="dialog-error" class="error-text" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="secondary-button" id="dialog-cancel">取消</button><button class="primary-button" id="dialog-submit" type="submit">创建</button></div>
+    </form>
+  </dialog>
+  <dialog id="transfer-dialog" aria-labelledby="transfer-title">
+    <form id="transfer-form">
+      <div class="dialog-header"><h2 id="transfer-title"></h2><button type="button" id="transfer-close" class="icon-button" aria-label="关闭"><span data-icon="x"></span></button></div>
+      <div id="import-fields">
+        <label for="zip-file">项目 ZIP</label>
+        <input id="zip-file" type="file" accept=".zip,application/zip">
+        <label for="import-name">新项目名称</label><input id="import-name" type="text" maxlength="120" autocomplete="off">
+        <p>保留压缩包中的目录结构，单个 ZIP 最大 64 MiB。</p>
+      </div>
+      <div id="upload-fields">
+        <label for="upload-dir">项目中的目标目录</label>
+        <input id="upload-dir" list="project-dirs" placeholder="项目根目录" autocomplete="off">
+        <datalist id="project-dirs"></datalist>
+        <p>留空上传到根目录，也可输入新目录，如 figures/results。</p>
+        <label for="image-files">图片文件</label>
+        <input id="image-files" type="file" multiple accept=".png,.jpg,.jpeg,.pdf">
+        <button type="button" id="pick-folder" class="text-button">选择整个图片文件夹</button>
+        <input id="image-folder" type="file" webkitdirectory multiple hidden>
+        <p>支持 PNG、JPEG 和 PDF，每个文件最大 32 MiB。选择文件夹时保留内部路径。</p>
+        <ul id="upload-list" class="upload-list" aria-label="上传文件与结果"></ul>
+      </div>
+      <p id="transfer-status" role="status"></p><p id="transfer-error" role="alert" class="error-text" hidden></p>
+      <div class="dialog-actions"><button type="button" id="transfer-cancel" class="secondary-button">取消</button><button id="transfer-submit" class="primary-button" type="submit"></button></div>
+    </form>
+  </dialog>
+  <dialog id="main-dialog" aria-labelledby="main-title">
+    <form id="main-form">
+      <div class="dialog-header"><h2 id="main-title">主文档与编译器</h2><button type="button" id="main-close" class="icon-button" aria-label="关闭"><span data-icon="x"></span></button></div>
+      <label for="main-select">主文档</label><select id="main-select" required></select>
+      <label for="engine-select">LaTeX 编译器</label>
+      <select id="engine-select" aria-describedby="engine-help">
+        <option value="auto">自动识别</option><option value="pdflatex">pdfLaTeX</option>
+        <option value="xelatex">XeLaTeX</option><option value="lualatex">LuaLaTeX</option>
+      </select>
+      <p id="engine-help">从 Overleaf 迁移时，可选用原项目的编译器。字体和宏包来自本机 TeX 环境。</p>
+      <p id="main-error" role="alert" class="error-text" hidden></p>
+      <div class="dialog-actions"><button type="button" class="secondary-button" id="main-cancel">取消</button><button id="main-submit" class="primary-button" type="submit">保存设置</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

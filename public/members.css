@@ -1,0 +1,68 @@
+#share-dialog { width: min(500px, calc(100% - 24px)); }
+#share-members { container-type: inline-size; }
+.member-controls {
+  display: flex;
+  gap: 6px;
+  margin-top: 5px;
+}
+.member-controls input { flex: 1 1 8em; width: 0; min-width: 0; margin: 0; }
+.member-controls button, #member-list button { white-space: nowrap; }
+#share-members select { width: auto; flex: none; margin: 0; padding-inline: 6px; }
+#member-owner-form, .member-roster {
+  margin-top: 17px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.member-roster:has(#member-list:empty) { display: none; }
+.member-roster h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+#member-list { margin: 0; padding: 0; list-style: none; }
+#member-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 0;
+}
+#member-list li + li { border-top: 1px solid var(--border); }
+#member-list .member-name {
+  display: block;
+  min-width: 0;
+  padding-inline: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  font-weight: 550;
+  color: var(--ink);
+}
+#member-list form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  min-width: 0;
+}
+#member-list form input { margin: 0; }
+#member-list select { min-height: 28px; padding-block: 3px; font-size: 12px; }
+.member-action {
+  min-height: 28px;
+  padding: 3px 5px;
+  color: var(--accent);
+  border-radius: 3px;
+  font: inherit;
+  font-size: 12px;
+}
+.member-action:hover:enabled { background: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+.member-action[data-action="revoke"] { color: #9d303e; }
+#member-link-field { margin-top: 12px; }
+#member-link { color: var(--ink); background: var(--soft); font: 12px var(--code-font); }
+#member-help { margin-top: 8px; }
+#member-status { color: var(--ink); }
+#member-status:empty { display: none; }
+
+@container (max-width: 350px) {
+  #member-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
+  #member-list li > :first-child { grid-column: span 2; }
+  #member-list [data-action="copy"] { grid-column: 2; }
+  #member-list [data-action="revoke"] { justify-self: end; }
+  #member-invite-form .member-controls { display: grid; grid-template-columns: 1fr auto; }
+  #member-invite-form input { width: 100%; grid-column: 1 / -1; }
+}

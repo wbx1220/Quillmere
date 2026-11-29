@@ -1,0 +1,86 @@
+.remote-cursors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+}
+.remote-caret { position: absolute; width: 2px; background: var(--peer-color); }
+.remote-caret > span {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  max-width: 13em;
+  padding: 1px 5px;
+  overflow: hidden;
+  border-radius: 2px 2px 2px 0;
+  background: var(--peer-color);
+  color: #fff;
+  font: 550 11px/14px var(--ui-font, system-ui), sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.remote-caret > .below { top: 100%; bottom: auto; }
+.remote-caret > .align-end { left: auto; right: 0; }
+
+#online-members { position: relative; flex: none; font-size: 12px; }
+#online-members > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding-inline: 5px;
+  border-radius: 3px;
+  cursor: pointer;
+  list-style: none;
+  white-space: nowrap;
+}
+#online-members > summary::-webkit-details-marker { display: none; }
+#online-members > summary::after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  margin: 2px 1px 0;
+  border-top: 1px solid currentColor;
+  border-left: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+#online-members[open] > summary::after { transform: rotate(225deg); margin-top: -2px; }
+#online-members > summary:hover, #online-members[open] > summary { background: rgb(128 139 153 / 14%); }
+#online-members > ul {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 0;
+  z-index: 10;
+  width: max-content;
+  min-width: 180px;
+  max-width: min(270px, calc(100vw - 24px));
+  max-height: 40vh;
+  margin: 0;
+  padding: 3px 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 3px 14px rgb(23 36 52 / 16%);
+}
+#online-members li { display: flex; align-items: baseline; gap: 8px; padding: 7px 0; }
+#online-members li + li { border-top: 1px solid var(--border); }
+#online-members li::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: var(--peer-color);
+  border-radius: 50%;
+}
+#online-members li > span { min-width: 0; overflow-wrap: anywhere; white-space: normal; text-align: start; }
+#online-members li > small { margin-left: auto; color: var(--muted); font-size: 11px; white-space: nowrap; }
+@media (max-width: 770px) {
+  .statusbar { position: relative; }
+  #online-members { position: static; }
+  #online-members > ul { left: 7px; }
+}

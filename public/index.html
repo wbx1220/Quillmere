@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>我的项目 · Quillmere</title>
+  <script>
+    function forwardEditorLink() {
+      const invitation = /^#join(?:=|$)/.test(location.hash);
+      if (invitation || new URLSearchParams(location.search).has('project')) {
+        document.documentElement.hidden = true;
+        const hash = location.hash === '#join' ? '#join=' : location.hash;
+        location.replace('/editor.html' + location.search + hash);
+      }
+    }
+    forwardEditorLink();
+    addEventListener('hashchange', forwardEditorLink);
+  </script>
+  <link rel="icon" type="image/svg+xml" href="/quillmere.svg">
+  <link rel="stylesheet" href="/projects.css">
+  <link rel="stylesheet" href="/dialogs.css">
+  <script type="module">
+    if (!document.documentElement.hidden) await import('/projects.js');
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap masthead">
+      <a class="brand" href="/" aria-label="Quillmere 项目首页">
+        <img src="/quillmere.svg" width="32" height="32" alt=""><strong>Quillmere</strong>
+      </a>
+      <span class="workspace-label"><span data-icon="folder"></span>本机工作区</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="page-heading">
+      <h1>我的项目</h1>
+      <div class="project-actions">
+        <button type="button" class="button primary" id="new-project"><span data-icon="plus"></span>新建项目</button>
+        <button type="button" class="button" id="import-project"><span data-icon="upload"></span>导入 Overleaf ZIP</button>
+      </div>
+    </div>
+    <nav class="project-views" aria-label="项目分类">
+      <a href="/" data-view="active" aria-current="page"><span data-icon="folder"></span>进行中</a>
+      <a href="/?state=archived" data-view="archived"><span data-icon="archive"></span>已归档</a>
+      <a href="/?state=trashed" data-view="trashed"><span data-icon="trash"></span>回收站</a>
+    </nav>
+    <div class="project-tools">
+      <p class="project-count" id="project-count" role="status"></p>
+      <label class="search-box">
+        <span data-icon="search"></span>
+        <input type="search" id="project-search" aria-label="搜索项目" placeholder="搜索项目名称" autocomplete="off">
+      </label>
+    </div>
+    <p class="action-notice" id="action-notice" role="status"></p>
+    <div class="project-surface">
+      <table aria-label="论文项目，按最近编辑时间排序">
+        <thead><tr>
+          <th scope="col">项目名称</th>
+          <th scope="col" class="document-column">主文档</th>
+          <th scope="col" aria-sort="descending" class="date-column">最近编辑 <span aria-hidden="true">↓</span></th>
+          <th scope="col" class="actions-column">操作</th>
+        </tr></thead>
+        <tbody id="project-list"></tbody>
+      </table>
+      <div class="list-message" id="list-message"><p role="status" id="list-status">正在读取项目…</p>
+        <button id="retry-projects" type="button" class="button" hidden>重新加载</button>
+      </div>
+    </div>
+  </main>
+  <dialog id="manage-dialog" aria-labelledby="manage-title">
+    <form id="manage-form">
+      <div class="dialog-header"><h2 id="manage-title"></h2>
+        <button type="button" data-dismiss class="icon-button" aria-label="关闭"><span data-icon="x"></span></button>
+      </div>
+      <div id="manage-name-field">
+        <label for="manage-name">项目名称</label>
+        <input id="manage-name" type="text" maxlength="120" autocomplete="off">
+      </div>
+      <p id="manage-details"></p>
+      <p id="manage-error" role="alert" class="error-text" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" data-dismiss id="manage-cancel" class="secondary-button">取消</button>
+        <button type="submit" id="manage-submit" class="primary-button"></button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="name-dialog" aria-labelledby="name-title">
+    <form id="name-form">
+      <div class="dialog-header"><h2 id="name-title">新建项目</h2>
+        <button type="button" data-dismiss class="icon-button" aria-label="关闭"><span data-icon="x"></span></button>
+      </div>
+      <label for="name-input">项目名称</label>
+      <input type="text" id="name-input" placeholder="我的论文" autocomplete="off" maxlength="120" required>
+      <p>项目包含一份可直接编译的 LaTeX 主文档。</p>
+      <p id="dialog-error" role="alert" class="error-text" hidden></p>
+      <div class="dialog-actions"><button type="button" data-dismiss class="secondary-button">取消</button>
+        <button type="submit" id="dialog-submit" class="primary-button">创建并打开</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="transfer-dialog" aria-labelledby="transfer-title">
+    <form id="transfer-form">
+      <div class="dialog-header"><h2 id="transfer-title">导入 Overleaf ZIP</h2>
+        <button type="button" data-dismiss class="icon-button" aria-label="关闭"><span data-icon="x"></span></button>
+      </div>
+      <label for="zip-file">项目 ZIP</label>
+      <input type="file" id="zip-file" accept=".zip,application/zip" aria-describedby="zip-size" required>
+      <p id="zip-size">保留项目的目录结构，ZIP 最大 64 MiB。</p>
+      <label class="next-field" for="import-name">项目名称</label>
+      <input type="text" id="import-name" maxlength="120" autocomplete="off" required>
+      <p role="alert" class="error-text" id="transfer-error" hidden></p>
+      <div class="dialog-actions"><button type="button" data-dismiss class="secondary-button">取消</button>
+        <button type="submit" id="transfer-submit" class="primary-button">导入并打开</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
