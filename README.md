@@ -3,7 +3,7 @@
 <p align="center"><strong>在自己的电脑上写 LaTeX 论文</strong><br>
 A local LaTeX editor with visual editing, PDF preview and collaborative review.</p>
 
-<p align="center"><a href="#快速开始">快速开始</a> · <a href="#从-overleaf-继续写">导入已有论文</a> · <a href="docs/guide.zh-CN.md">使用指南</a></p>
+<p align="center"><strong><a href="https://github.com/wbx1220/Quillmere/releases/latest/download/Quillmere-Windows-x64.zip">下载 Windows x64 版（ZIP）</a></strong> · <a href="https://github.com/wbx1220/Quillmere/releases/latest">版本说明</a> · <a href="docs/guide.zh-CN.md">使用指南</a></p>
 
 ![Quillmere 编辑器，左侧可视化编辑论文，右侧显示同一篇论文编译后的 PDF](docs/assets/quillmere-workspace.png)
 
@@ -11,16 +11,11 @@ Quillmere 把源码、可视化编辑和 PDF 放在同一个浏览器窗口里�
 
 ## 快速开始
 
-1. 安装含 npm 的 **Node.js 22.13 或更高版本**，以及 **MiKTeX 或 TeX Live**。确保终端能运行所需的 TeX 引擎。随附的中文样稿使用 XeLaTeX、`ctex` 和 Fandol 字体。[Node.js 下载](https://nodejs.org/en/download) · [MiKTeX](https://miktex.org/download) · [TeX Live](https://tug.org/texlive/)
-2. 克隆本仓库，或通过 GitHub 的 **Code → Download ZIP** 下载并解压。在 Windows 上，双击文件夹里的 **`Quillmere.cmd`**。首次启动会联网安装应用依赖，随后在默认浏览器打开「我的项目」。
-3. 点开「研究笔记」，修改正文，按 **`Ctrl+Enter`** 编译。右侧会显示新的 PDF，双击 PDF 正文可回到对应的源码行。
+1. 下载上方的 **Windows x64 版**，在资源管理器中右击 ZIP，选择「全部解压」。
+2. 打开解压后的 `Quillmere` 文件夹，双击 **`Quillmere.cmd`**。默认浏览器会打开「我的项目」。下载包已包含 Node.js 和应用依赖，首次启动也可离线。
+3. 点开「研究笔记」开始写作。要编译 PDF，请先安装 **MiKTeX 或 TeX Live**，将所需引擎加入 PATH，再按 **`Ctrl+Enter`**。中文示例使用 XeLaTeX、`ctex` 和 Fandol 字体。[MiKTeX 下载](https://miktex.org/download) · [TeX Live](https://tug.org/texlive/)
 
-需要在终端查看日志时，在仓库根目录运行以下命令。服务默认监听 `http://127.0.0.1:4317`。
-
-```sh
-npm ci --omit=optional
-npm start
-```
+Windows 发行版将论文保存在 `%LOCALAPPDATA%\Quillmere\data`，以后换用新版程序也可继续打开。[数据存储与备份](docs/guide.zh-CN.md#数据与代码)
 
 ## 从 Overleaf 继续写
 
@@ -43,6 +38,15 @@ npm start
 
 ## 开发与测试
 
-应用由 Node.js 本地服务和浏览器端 JavaScript 构成。`npm run dev` 启动开发服务，`npm test` 运行 Node 测试。编译相关测试需要本机 TeX 工具链。
+从源码运行需要含 npm 的 Node.js 22.13 或更新版本。克隆仓库后在根目录运行以下命令，再打开 `http://127.0.0.1:4317`。
+
+```sh
+npm ci --omit=optional
+npm start
+```
+
+`npm run dev` 启动开发服务，`npm test` 运行 Node 测试。编译相关测试需要本机 TeX 工具链。
+
+要重新构建 Windows 发行包，在 Windows 上的 Git 工作副本中运行 `python scripts/package-windows.py`（Python 3.9 或更高版本）。脚本校验官方 Node.js 运行时、安装锁定的生产依赖，并在 `dist/` 生成 ZIP 和 SHA-256 校验文件。
 
 可从中文多文件样稿了解项目结构，或查看浏览器测试中的导入、协作和可视化编辑流程。[示例论文](examples/paper/) · [浏览器测试](test/browser/) · [数据存储与备份](docs/guide.zh-CN.md#数据与代码)

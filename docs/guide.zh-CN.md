@@ -4,15 +4,16 @@ Quillmere 是一个在本机运行的中文 LaTeX 编辑器。名字取自 *quil
 
 ## 启动
 
-**在 Windows 上，双击项目文件夹里的 [Quillmere.cmd](../Quillmere.cmd) 即可打开「我的项目」。** 如需桌面入口，可为这个文件创建快捷方式。启动器在后台准备好服务后，会在默认浏览器打开项目首页。重启电脑后仍用同一个图标。服务运行时也可以直接打开[本地项目首页](http://127.0.0.1:4317/)。
+下载 [Windows x64 发行包](https://github.com/wbx1220/Quillmere/releases/latest/download/Quillmere-Windows-x64.zip)，在资源管理器中选择「全部解压」，把文件放到自己的可写目录。打开其中的 `Quillmere` 文件夹，双击 **`Quillmere.cmd`**。程序自带 Node.js 和应用依赖，会在默认浏览器中打开「我的项目」。可为启动文件创建桌面快捷方式。服务运行时也可以直接打开[本地项目首页](http://127.0.0.1:4317/)。
 
-开发时如需在终端查看服务日志，可从项目目录运行以下命令，按 `Ctrl+C` 结束前台服务。
+从源码开发时，请安装含 npm 的 Node.js 22.13 或更新版本。在项目目录运行以下命令，按 `Ctrl+C` 可结束前台服务。
 
 ```powershell
+npm.cmd ci --omit=optional
 npm.cmd start
 ```
 
-首次使用前，先安装含 npm 的 Node.js 22.13 或更新版本，以及 MiKTeX 或 TeX Live。将稿件需要的引擎和文献工具加入 PATH。全新项目副本第一次双击启动时会自动安装应用依赖，需要网络。中文示例使用 XeLaTeX、`ctex`、Fandol 字体、`geometry`、`amsmath`、`xcolor`。传统文献使用 BibTeX，采用 Biber 的稿件需要版本匹配的 `biblatex`、`biber` 和相关宏包。
+编译 PDF 时，两种启动方式均使用本机的 MiKTeX 或 TeX Live。请将稿件需要的引擎和文献工具加入 PATH。中文示例使用 XeLaTeX、`ctex`、Fandol 字体、`geometry`、`amsmath`、`xcolor`。传统文献使用 BibTeX，采用 Biber 的稿件需要版本匹配的 `biblatex`、`biber` 和相关宏包。
 
 ## 写作
 
@@ -99,7 +100,7 @@ miktex fontmaps configure
 ```powershell
 $env:MOYE_SHARE_HOST = (tailscale ip -4).Trim()
 $env:MOYE_SHARE_PORT = '4318'
-npm.cmd start
+.\Quillmere.cmd
 ```
 
 发起人仍用 `http://127.0.0.1:4317` 打开工作台，在「分享」中复制成员各自的链接。新复制的链接会使用发起人的 Tailscale IPv4。让一位合作者用另一处 Wi-Fi 或手机热点打开，验证能看到对方的修改和编译结果。主机要保持开机、联网。若连接不到，检查 Tailscale 访问规则和主机对这张虚拟网卡的 4318 入站规则。此方式适合双方都能安装客户端的团队。[Tailscale 入门](https://tailscale.com/docs/how-to/quickstart) · [查询设备的 IPv4](https://tailscale.com/docs/reference/tailscale-cli#ip)
@@ -107,6 +108,8 @@ npm.cmd start
 **只需浏览器就能加入。** Quillmere 要有一台持续在线的服务器、固定域名和 HTTPS 入口。当前邀请生成及 Host/Origin 检查都使用实际监听的 HTTP 地址；部署版需支持显式配置可信的 HTTPS 公共地址，并用它生成邀请、验证浏览器请求。反向代理应即时转发 SSE 事件，让批注、权限和正文及时更新。保持发起人管理入口私有，或为远程项目所有者补上登录、会话和项目授权。编辑服务持久化项目文件与评论、修订数据并备份。公开接收其他人的稿件时，把 TeX 编译放入受 CPU、内存、时长和文件访问限制的独立工作环境。第一版可以继续使用单个编辑服务，已有的提交确认、并发合并和重连逻辑均可复用。[Caddy 反向代理与流式响应](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) · [Overleaf 关于编译隔离的说明](https://docs.overleaf.com/on-premises)
 
 ## 数据与代码
+
+下表中的 `data/` 指论文数据目录。Windows 发行版默认使用 `%LOCALAPPDATA%\Quillmere\data`，可直接粘贴到资源管理器地址栏。源码版默认使用仓库里的 `data`。
 
 | 位置 | 用途 |
 | --- | --- |

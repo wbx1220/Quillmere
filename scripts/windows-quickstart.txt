@@ -1,0 +1,11 @@
+Quillmere · Windows x64
+
+请将整个 ZIP 解压到自己的文件夹，再双击 Quillmere.cmd。默认浏览器会打开项目首页。
+压缩包已包含 Node.js 和编辑器依赖。
+
+首次写作可以打开「研究笔记」，也可以新建项目或导入 Overleaf 源码 ZIP。
+要编译 PDF，请安装 MiKTeX 或 TeX Live，并将需要的 TeX 程序加入 PATH。
+随附的中文示例使用 XeLaTeX、ctex 和 Fandol 字体。
+
+项目默认保存在 %LOCALAPPDATA%\Quillmere\data。备份时复制整个 data 文件夹。
+使用指南与新版下载见 https://github.com/wbx1220/Quillmere

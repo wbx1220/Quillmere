@@ -51,15 +51,30 @@ function Confirm-Editor([string] $BaseUrl) {
 }
 
 function Start-EditorService([int] $PortNumber) {
-    $node = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (!$node) { throw '请安装 Node.js 22.13 或更高版本并添加到 PATH，然后重新双击 Quillmere。' }
-    $version = & $node.Source -p 'process.versions.node'
-    if ($LASTEXITCODE -ne 0 -or [Version]($version -split '-')[0] -lt [Version]'22.13.0') {
-        throw "当前 Node.js 版本为 $version。请升级至 22.13 或更高版本，然后重新双击 Quillmere。"
+    $runtimeDir = Join-Path $appDir 'runtime'
+    $bundled = [IO.File]::Exists((Join-Path $appDir 'portable.json')) -or [IO.Directory]::Exists($runtimeDir)
+    $extractAgain = '请将下载的 Quillmere Windows ZIP 完整解压到可写文件夹，再双击 Quillmere.cmd。'
+    if ($bundled) {
+        $nodePath = Join-Path $runtimeDir 'node.exe'
+        if (![IO.File]::Exists($nodePath)) { throw "缺少内置运行环境 runtime\node.exe。$extractAgain" }
+        if (!$env:LATEX_STUDIO_DATA) {
+            $profileData = $env:LOCALAPPDATA
+            if (!$profileData) { $profileData = [Environment]::GetFolderPath('LocalApplicationData') }
+            $env:LATEX_STUDIO_DATA = Join-Path $profileData 'Quillmere\data'
+        }
+    } else {
+        $node = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (!$node) { throw '请安装 Node.js 22.13 或更高版本并添加到 PATH，然后重新双击 Quillmere。' }
+        $nodePath = $node.Source
+        $version = & $nodePath -p 'process.versions.node'
+        if ($LASTEXITCODE -ne 0 -or [Version]($version -split '-')[0] -lt [Version]'22.13.0') {
+            throw "当前 Node.js 版本为 $version。请升级至 22.13 或更高版本，然后重新双击 Quillmere。"
+        }
     }
 
     $modules = Join-Path $appDir 'node_modules'
     if (![IO.Directory]::Exists($modules)) {
+        if ($bundled) { throw "缺少内置依赖目录 node_modules。$extractAgain" }
         $npm = Get-Command npm.cmd -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if (!$npm) { throw '首次启动需要 npm。请安装包含 npm 的 Node.js，然后重新双击 Quillmere。' }
         $install = Start-Process -FilePath $npm.Source -ArgumentList 'ci --omit=optional --ignore-scripts --no-audit --no-fund' -WorkingDirectory $appDir -WindowStyle Hidden -Wait -PassThru
@@ -70,22 +85,24 @@ function Start-EditorService([int] $PortNumber) {
     $manifest = Get-Content -LiteralPath (Join-Path $appDir 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     foreach ($dependency in $manifest.dependencies.PSObject.Properties.Name) {
         if (![IO.File]::Exists((Join-Path $modules "$dependency/package.json"))) {
+            if ($bundled) { throw "缺少内置依赖 $dependency。$extractAgain" }
             throw "缺少依赖 $dependency。请在 $appDir 中运行 npm.cmd install --omit=optional 后重试。"
         }
     }
 
     $env:PORT = [string]$PortNumber
-    $server = Start-Process -FilePath $node.Source -ArgumentList 'server.mjs' -WorkingDirectory $appDir -WindowStyle Hidden -PassThru
+    $server = Start-Process -FilePath $nodePath -ArgumentList 'server.mjs' -WorkingDirectory $appDir -WindowStyle Hidden -PassThru
     try {
         $timer = [Diagnostics.Stopwatch]::StartNew()
         do {
             if ($server.HasExited) {
+                if ($bundled) { throw "内置服务已退出（退出码 $($server.ExitCode)）。请确认数据目录 $env:LATEX_STUDIO_DATA 可写。$extractAgain" }
                 throw "服务已退出（退出码 $($server.ExitCode)）。请在 $appDir 中运行 npm.cmd start 查看启动错误。"
             }
             if (Test-LocalListener $PortNumber) { return }
             Start-Sleep -Milliseconds 150
         } while ($timer.Elapsed.TotalSeconds -lt 30)
-        throw "服务启动超过 30 秒。请稍后再打开 Quillmere，或在 $appDir 中运行 npm.cmd start 查看启动错误。"
+        throw "服务启动超过 30 秒。请稍后重新双击 Quillmere。"
     } finally { $server.Dispose() }
 }
 
