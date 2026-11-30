@@ -55,6 +55,16 @@ export class Collaboration {
     this.documents = new Map();
   }
 
+  relocate(projectId, oldPath, newPath) {
+    const key = projectId + '\0';
+    const doc = this.documents.get(key + oldPath);
+    this.documents.delete(key + oldPath);
+    if (newPath) {
+      this.documents.delete(key + newPath);
+      if (doc) this.documents.set(key + newPath, doc);
+    }
+  }
+
   async load(projectId, path) {
     const content = await this.read(projectId, path);
     if (typeof content !== 'string') throw problem(415, '此文件不支持文本协作。');

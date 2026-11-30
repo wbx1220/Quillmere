@@ -1,6 +1,6 @@
 {
   "name": "quillmere-latex-studio",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Quillmere · 本地 LaTeX 写作工具",
   "type": "module",

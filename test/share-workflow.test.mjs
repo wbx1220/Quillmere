@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
@@ -88,6 +88,93 @@ function guestBase(invitation) {
   const [projectId, token] = url.hash.slice('#join='.length).split('.');
   return url.origin + '/api/shared/' + projectId + '/' + token;
 }
+
+test('file actions preserve raw downloads, annotations and document identity; reused paths start fresh', async t => {
+  const data = await mkdtemp(path.join(tmpdir(), 'quillmere-file-actions-'));
+  let service = await launch(data);
+  t.after(async () => {
+    await service.close();
+    await rm(data, {recursive:true, force:true, maxRetries:3});
+  });
+  const id = 'research-notes', record = path.join(data, 'projects', id);
+  const base = () => service.origin + '/api/projects/' + id;
+  const add = (path, content) => success(base() + '/files', 'PUT', {path, content, createOnly:true});
+  const change = (path, newPath) => success(base() + '/files', newPath ? 'PATCH' : 'DELETE', {path, newPath});
+  const get = (action, path) => success(base() + '/' + action + '?' + new URLSearchParams({path}));
+  const oldPath = '稿件/实验.tex', newPath = '稿件/结果.tex', text = '\ufeffA甲\r\nC';
+  await add(oldPath, text);
+  await add('稿件/Already.tex', 'existing');
+  await success(base() + '/main', 'PUT', {path:oldPath, engine:'lualatex'});
+  const {epoch, revision} = await get('document', oldPath);
+  await success(base() + '/comments', 'POST', {path:oldPath, action:'create', requestId:randomUUID(),
+    epoch, revision, start:2, end:3, quote:'甲', body:'量纲？'});
+  await success(base() + '/reviews', 'POST', {path:oldPath, action:'suggest', requestId:randomUUID(),
+    epoch, revision, edits:[{start:2, end:3, removed:'甲', inserted:'乙'}]});
+  const member = (await success(base() + '/members', 'POST', {name:'读者', role:'viewer'})).members.at(-1);
+  const guest = guestBase(member.url);
+  for (const method of ['PATCH','DELETE']) {
+    assert.equal((await request(guest + '/files', method, {path:oldPath,newPath})).status,403);
+  }
+  for (const [target, status] of [['稿件/already.tex',409], ['稿件/../other.tex',400], ['outside.tex',400], ['稿件/NUL',400]]) {
+    assert.equal((await request(base() + '/files','PATCH',{path:oldPath,newPath:target})).status,status);
+  }
+  assert.equal((await request(base() + '/files','DELETE',{path:'稿件'})).status,404);
+  const result = await change(oldPath,newPath);
+  assert.deepEqual(result.file,{path:newPath,content:text});
+  assert.equal(result.main,newPath);
+  assert.equal((await get('document',newPath)).epoch,epoch);
+  assert.equal((await get('comments',newPath)).threads[0].currentQuote,'甲');
+  assert.equal((await get('reviews',newPath)).items[0].inserted,'乙');
+  const attachment = await fetch(guest + '/asset?' + new URLSearchParams({path:newPath,download:1}));
+  assert.equal(attachment.status,200);
+  assert.match(attachment.headers.get('content-disposition'),/attachment.*%E7%BB%93%E6%9E%9C\.tex/);
+  assert.deepEqual(Buffer.from(await attachment.arrayBuffer()),Buffer.from(text));
+
+  const bytes = Buffer.from([0,255,32,128]);
+  await writeFile(path.join(record,'source','稿件','原图.PNG'),bytes);
+  const img = await change('稿件/原图.PNG','稿件/原图.png');
+  assert.deepEqual(img.file,{path:'稿件/原图.png',kind:'image'});
+  const imageUrl = guest + '/asset?' + new URLSearchParams({path:img.newPath});
+  assert.equal((await fetch(imageUrl,{method:'HEAD'})).headers.get('content-disposition'),null);
+  assert.match((await fetch(imageUrl + '&download=1',{method:'HEAD'})).headers.get('content-disposition'),/attachment/);
+  assert.deepEqual(Buffer.from(await (await fetch(imageUrl + '&download=1')).arrayBuffer()),bytes);
+  await change(img.newPath);
+  assert.equal((await fetch(imageUrl)).status,404);
+
+  const stream = await fetch(guest + '/events?clientId=' + randomUUID(), {signal:AbortSignal.timeout(8000)});
+  const reader = stream.body.getReader();
+  try {
+    const deleted = await change(newPath);
+    assert.equal(deleted.main,'main.tex');
+    let events = '';
+    while (!events.includes('"action":"delete"')) events += Buffer.from((await reader.read()).value).toString();
+    assert.match(events,/event: files/);
+  } finally { await reader.cancel(); }
+  await add(newPath,text);
+  assert.notEqual((await get('document',newPath)).epoch,epoch);
+  assert.deepEqual((await get('comments',newPath)).threads,[]);
+  assert.deepEqual((await get('reviews',newPath)).items,[]);
+  const outdated = {path:newPath,epoch,revision,clientId:randomUUID(),sequence:1,operation:['x',text.length]};
+  assert.equal((await request(base() + '/ops','POST',outdated)).status,409);
+
+  // Restart after the source was moved but before project.json was installed.
+  await service.close();
+  const transaction = path.join(record,'.file-change');
+  const meta = JSON.parse(await readFile(path.join(record,'project.json'),'utf8'));
+  await mkdir(transaction);
+  await writeFile(path.join(transaction,'plan.json'),JSON.stringify({path:'main.tex',newPath:'restored.tex',main:'restored.tex',hadReviews:false}));
+  await writeFile(path.join(transaction,'project.json'),JSON.stringify({...meta,main:'restored.tex'}));
+  await rename(path.join(record,'source','main.tex'),path.join(transaction,'source'));
+  service = await launch(data);
+  const project = await success(base());
+  assert.equal(project.main,'restored.tex');
+  assert.ok(project.files.some(f => f.path === 'restored.tex'));
+  for (const candidate of project.mainCandidates) await change(candidate);
+  assert.equal((await success(base())).main,null);
+  assert.equal((await success(base() + '/copy','POST',{name:'空项目副本'})).main,null);
+  await add('新稿.tex','new');
+  assert.equal((await success(base())).main,'新稿.tex');
+});
 
 test('project filing and renaming survive restart, copies keep only the manuscript, and invitations stay scoped', async t => {
   const data = await mkdtemp(path.join(tmpdir(), 'quillmere-project-management-'));

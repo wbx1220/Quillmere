@@ -312,8 +312,8 @@ export function parseVisualSource(text) {
   return tokens;
 }
 
-function texKeys(text, command) {
-  const keys = new Set();
+// Work with commands that TeX reads, skipping printed examples, definitions and comments.
+function walkCommands(text, visit) {
   for (let pos = 0; pos < text.length;) {
     const char = text[pos++];
     if (char === '%') { pos = lineEnd(text,pos); continue; }
@@ -329,15 +329,36 @@ function texKeys(text, command) {
     else if (cmd.name === 'begin') {
       const tag = envAt(text,pos);
       if (tag && verbatimEnvs.has(tag.name)) pos = verbatimEnd(text,tag)?.end ?? text.length;
-    } else if (cmd.name === command) {
-      const arg = argumentsAt(text,pos,true).required;
-      if (arg?.complete) {
-        const value = text.slice(arg.start + 1,arg.end - 1);
-        if (value && !/[\\{}%,\s]/.test(value)) keys.add(value);
-        pos = arg.end;
-      }
-    }
+      else visit(cmd, tag);
+    } else pos = visit(cmd) ?? pos;
   }
+}
+
+export function compileStructure(text) {
+  const inputs = [];
+  let standalone = false;
+  walkCommands(text, (cmd, tag) => {
+    if (cmd.name === 'documentclass' || cmd.name === 'documentstyle' || tag?.name === 'document') standalone = true;
+    if (cmd.name !== 'include' && cmd.name !== 'input') return;
+    const arg = argumentsAt(text,cmd.end,true).required;
+    if (!arg?.complete) return;
+    const name = text.slice(arg.start + 1,arg.end - 1).trim();
+    if (name && !/[\\{}#%]/.test(name)) inputs.push(name);
+    return arg.end;
+  });
+  return {standalone, inputs};
+}
+
+function texKeys(text, command) {
+  const keys = new Set();
+  walkCommands(text, cmd => {
+    if (cmd.name !== command) return;
+    const arg = argumentsAt(text,cmd.end,true).required;
+    if (!arg?.complete) return;
+    const value = text.slice(arg.start + 1,arg.end - 1);
+    if (value && !/[\\{}%,\s]/.test(value)) keys.add(value);
+    return arg.end;
+  });
   return [...keys];
 }
 

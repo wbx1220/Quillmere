@@ -1,7 +1,9 @@
 import {icon, populateIcons} from './icons.js';
 import {createPreview} from './preview.js';
+import {compileTarget} from './compile-target.js';
 import {createEditor} from './editor.js';
 import {createTransfers} from './transfers.js';
+import {createFileActions} from './tree-files.js';
 import {api, importProjectZip} from './api.js';
 import {createCollaboration,sourceReadOnly} from './collab-client.js';
 import {createComments} from './comments.js';
@@ -45,6 +47,7 @@ const editor = createEditor({onChange(file,op) {
   project.revision++;
   project.session.local(file,op);
   saveFailure = '';
+  if (file === active) syncProof(project);
   renderStatus();
   renderOutline();
 }, onCompositionEnd(file) { project?.session.compositionEnd(file); },
@@ -140,6 +143,43 @@ function endpoint(p, suffix = '') {
 function previewUrl(p,data) {
   return data.pdfUrl ? endpoint(p,'/pdf') + new URL(data.pdfUrl,location.origin).search : null;
 }
+function pdfFilename(p) {
+  return p.proofTarget && p.proofTarget !== p.main ? p.proofTarget.split('/').at(-1) : p.name;
+}
+function syncProof(p, {refresh = false, mainProof} = {}) {
+  // A shared chapter reached through SyncTeX or the outline belongs to the originating PDF.
+  const context = p.sourceContext;
+  const root = context && context.file === active && p.files.has(context.root) ? context.root : p.main;
+  const {path:target, error} = compileTarget(active,root,p.files);
+  const changed = p.proofTarget !== target || p.proofEngine !== p.engine || p.proofError !== error;
+  if (!changed && !refresh) return p.proofLookup;
+  if (!changed && target && p.building === target) {
+    p.refreshAfterBuild = true;
+    return p.proofLookup;
+  }
+  if (changed) {
+    Object.assign(p,{proofTarget:target, proofEngine:p.engine, proofError:error, pdfUrl:null,
+      compileOk:undefined, buildSummary:'', compiledRevision:p.revision});
+    preview.reset(); showLog(); setLog(false);
+    preview.empty(error ? '编译入口无效' : guestMode ? '等待项目发起人编译' : '等待编译',
+      error || (target ? '编译入口 · ' + target : '请先添加一个 .tex 文件'));
+  }
+  const ticket = ++p.proofTicket;
+  if (!target) return;
+  const lookup = mainProof && target === mainProof.main ? Promise.resolve(mainProof) :
+    api(endpoint(p,'/compile?') + new URLSearchParams({target}));
+  p.proofLookup = lookup.then(data => {
+    if (p !== project || p.revoked || ticket !== p.proofTicket) return;
+    const pdf = previewUrl(p,data);
+    if (pdf !== p.pdfUrl) {
+      p.pdfUrl = pdf;
+      if (pdf) void preview.open(pdf,pdfFilename(p)).catch(report);
+      else preview.reset();
+    }
+    renderStatus();
+  }).catch(error => { if (p === project && !p.revoked && ticket === p.proofTicket) report(error); });
+  return p.proofLookup;
+}
 function report(error) {
   $('toast').textContent = error?.message || String(error);
   $('toast').hidden = false;
@@ -165,8 +205,10 @@ function renderStatus() {
   const annotationsAvailable = isText(active) && !transitioning && !project?.revoked;
   $('comments-toggle').disabled = $('review-open').disabled = !annotationsAvailable;
   $('sync-to-pdf').disabled = !annotationsAvailable;
-  $('compile').disabled = guestMode || !project?.main || compiling || transitioning;
-  $('compile').title = project ? `编译 ${project.main} (Ctrl / ⌘ + Enter)` : '编译主文档';
+  const target = project?.proofTarget;
+  $('compile').disabled = guestMode || !target || compiling || transitioning;
+  $('compile').title = target ? `编译 ${target} (Ctrl / ⌘ + Enter)` : project?.proofError || '请先选择编译入口';
+  $('quick-compile').title = $('compile').title;
   $('compile').setAttribute('aria-busy', String(compiling));
   $('compile-label').textContent = compiling ? '编译中' : project?.pdfUrl ? '重新编译' : '编译';
   $('quick-compile').disabled = $('compile').disabled;
@@ -182,10 +224,11 @@ function renderStatus() {
     proxy.disabled = target.disabled || target.hidden;
   }
   const failed = project?.compileOk === false;
-  const status = compiling ? '正在编译…' : failed ? (project.pdfUrl ? '编译失败，预览为上次成功版本' : '编译失败，请查看日志') :
+  const status = compiling && project?.building === target ? '正在编译…' : failed ? (project.pdfUrl ? '编译失败，预览为上次成功版本' : '编译失败，请查看日志') :
     project && project.compiledRevision !== project.revision ? '有未编译更改' :
     project?.compileOk ? (project.buildSummary || '编译成功') : '';
-  $('compile-status').textContent = guestMode && project ? (project.pdfUrl ? '项目发起人最近编译的 PDF' : '等待项目发起人编译') : status;
+  const proofStatus = guestMode && project ? (project.pdfUrl ? '项目发起人最近编译的 PDF' : '等待项目发起人编译') : status;
+  $('compile-status').textContent = project?.proofError || [target, proofStatus].filter(Boolean).join(' · ');
   $('compile-status').classList.toggle('failed', failed && !compiling);
   const online = project?.connection === 'online';
   $('collab-status').classList.toggle('online',online && !project?.revoked);
@@ -248,7 +291,7 @@ function showProjectName(name) {
   project.name = name;
   $('project-name').textContent = name;
   document.title = name + ' · Quillmere';
-  preview.setFilename(name);
+  preview.setFilename(pdfFilename(project));
   const listed = projects.find(item => item.id === project.id);
   if (listed) listed.name = name;
   renderProjectList();
@@ -260,13 +303,14 @@ function setView(next) {
 }
 function directoryOf(path) { return path.slice(0, Math.max(0, path.lastIndexOf('/'))); }
 function relativeToMain(path) {
-  const base = project.main.split('/').slice(0, -1);
+  const base = (project.proofTarget || '').split('/').slice(0, -1);
   const target = path.split('/');
   let shared = 0;
   while (shared < base.length && base[shared] === target[shared]) shared++;
   return [...base.slice(shared).map(() => '..'), ...target.slice(shared)].join('/');
 }
-function showActive(forceSource = false) {
+function showActive(forceSource = false, mainProof) {
+  syncProof(project,{mainProof});
   const asset = active && !isText(active);
   const assetIcon = active?.kind === 'image' ? 'image' : 'file';
   const directory = directoryOf(active?.path || '');
@@ -313,10 +357,11 @@ function showActive(forceSource = false) {
     image.hidden = false; image.src = url;
   }
 }
-function selectFile(path, {forceSource = false} = {}) {
+function selectFile(path, {forceSource = false, root} = {}) {
   const next = project?.files.get(path);
   if (!next || transitioning || !leaveVisual()) return false;
   active = next;
+  project.sourceContext = root ? {file:next,root} : null;
   selectedDir = directoryOf(path);
   remember('file.' + project.id,path);
   setView('edit');
@@ -325,9 +370,42 @@ function selectFile(path, {forceSource = false} = {}) {
   return true;
 }
 function goToSourceLine(path,line) {
-  if (!selectFile(path,{forceSource:true})) return;
+  if (!selectFile(path,{forceSource:true,root:project.proofTarget})) return;
   project.review.original(); editor.goLine(line);
 }
+async function saveFileForAction(p,path) {
+  const file = p.files.get(path);
+  if (!isText(file) || sourceReadOnly(p.me)) return;
+  if (file === active && !finishVisualEdit()) throw new Error('请先完成当前可视化编辑。');
+  if (p.session.dirty(file)) await p.session.flush(file);
+}
+const fileActions = createFileActions({
+  getProject:() => project,
+  available:() => !!project && !transitioning && !project.revoked,
+  canManage:() => !guestMode && project?.me?.role === 'owner',
+  report,
+  async download(p,path) {
+    await saveFileForAction(p,path);
+    const response = await fetch(endpoint(p,'/asset?') + new URLSearchParams({path,download:'1'}),{cache:'no-store'});
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      throw new Error(data?.error?.message || data?.error || '下载文件失败。');
+    }
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a'); link.href = url; link.download = path.split('/').at(-1);
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url),60000);
+  },
+  async mutate(p, action, path, newPath) {
+    await saveFileForAction(p,path);
+    if (p !== project || transitioning) throw new Error('项目状态已更改，请重新选择文件。');
+    const body = {path,clientId:p.session.id};
+    if (newPath) body.newPath = newPath;
+    const result = await api(endpoint(p,'/files'),action === 'rename' ? 'PATCH' : 'DELETE',body);
+    if (p !== project) return;
+    p.applyFileResult({...result,action});
+  },
+});
 function treeItem(kind, text, level, path) {
   const button = document.createElement('button');
   button.className = `tree-row ${kind}`;
@@ -343,11 +421,13 @@ function treeItem(kind, text, level, path) {
     const file = project.files.get(path);
     button.append(icon(file.kind === 'image' ? 'image' : isText(file) && path.toLowerCase().endsWith('.tex') ? 'texFile' : 'file'),label(text));
     button.onclick = () => selectFile(path);
+    return fileActions.wrap(button,path);
   }
   return button;
 }
 function renderTree() {
   if (!project) return;
+  const focused = document.activeElement, focusedPath = focused?.closest('.tree-file-line')?.dataset.filePath;
   const root = {dirs:new Map(), files:[]};
   function directoryNode(parts) {
     let node = root;
@@ -376,7 +456,23 @@ function renderTree() {
     }
   }
   if (!folds.has('')) walk(root,1,'');
+  for (const draft of project.recoveredDrafts || []) {
+    const button = document.createElement('button');
+    button.className = 'tree-row';
+    button.append(icon('download'),label('下载' + draft.kind + '草稿 · ' + draft.path));
+    button.title = button.textContent;
+    button.onclick = () => {
+      downloadDraft({path:draft.path},draft.text);
+      project.recoveredDrafts = project.recoveredDrafts.filter(item => item !== draft);
+      renderTree();
+    };
+    out.append(button);
+  }
   $('file-tree').replaceChildren(out);
+  if (focusedPath) {
+    const line = $('file-tree').querySelector(`[data-file-path="${CSS.escape(focusedPath)}"]`);
+    line?.querySelector(focused.classList.contains('tree-file-more') ? '.tree-file-more' : '.tree-row')?.focus({preventScroll:true});
+  }
 }
 function renderOutline() {
   const out = document.createDocumentFragment();
@@ -395,7 +491,7 @@ function renderOutline() {
         if (level === -1) {
           const ref = m[2].trim().replace(/^\.\//, '');
           const name = /\.[^/]+$/.test(ref) ? ref : ref + '.tex';
-          const dirs = [directoryOf(project.main), directoryOf(path), ''];
+          const dirs = [directoryOf(project.proofTarget || ''), directoryOf(path), ''];
           for (const dir of dirs) {
             const parts = [];
             for (const part of [dir,name].filter(Boolean).join('/').split('/')) {
@@ -412,7 +508,7 @@ function renderOutline() {
       }
     }
   }
-  scan(project?.main);
+  scan(project?.proofTarget);
   if (active && !visited.has(active.path)) scan(active.path);
   for (const ent of entries) {
     const b = document.createElement('button');
@@ -434,7 +530,7 @@ function showLog(log = '', errors = []) {
   $('log-text').textContent = log || '尚无编译记录。';
   const out = document.createDocumentFragment();
   for (const error of errors) {
-    const candidate = String(error.file || project.main).replaceAll('\\','/').replace(/^\.\//,'');
+    const candidate = String(error.file || project.proofTarget || '').replaceAll('\\','/').replace(/^\.\//,'');
     const file = project.files.has(candidate) ? candidate : [...project.files.keys()].find(p=>candidate.endsWith('/'+p));
     const line = Number(error.line);
     const canJump = isText(project.files.get(file)) && Number.isInteger(line) && line > 0;
@@ -448,6 +544,51 @@ function showLog(log = '', errors = []) {
     out.append(row);
   }
   $('error-list').replaceChildren(out);
+}
+function reconcileFiles(p, items, changes) {
+  const incoming = new Map(items.map(item => [item.path,item]));
+  const retained = new Map();
+  let focusPath = active?.path, replaceActive = !active && incoming.size > 0, changed = false;
+  for (const [path,file] of p.files) {
+    let renamed = path;
+    for (const change of changes) if (change.path === renamed) renamed = change.newPath;
+    if (renamed === path && incoming.has(path)) { retained.set(path,file); continue; }
+    changed = true;
+    const next = incoming.get(renamed);
+    const recover = (kind,text) => {
+      (p.recoveredDrafts ??= []).push({path,kind,text});
+      report('文件已更改。可在文件栏下载保留的本地草稿。');
+    };
+    if (isText(file)) {
+      if (file === active && visualMode && visual.hasPending()) recover('可视化编辑',visual.pendingText());
+      if (p.session.dirty(file) && file.content !== next?.content) recover('正文',file.content);
+      if (typeof file.permissionDraft === 'string' && file.permissionDraft !== file.downloadedPermissionDraft &&
+          file.permissionDraft !== next?.content) recover('权限变更前的正文',file.permissionDraft);
+      p.session.forget(file);
+      const destination = isText(next) ? next.path : null;
+      p.comments.changeFile(path,destination,recover);
+      p.review.changeFile(path,destination,recover);
+      // Keep the local undo stack and caret for an ordinary name-only change.
+      if (destination && file.content === next.content && !file.conflict && !file.composing) {
+        Object.assign(file,{path:destination,saved:next.content,collabReady:false,permissionDraft:undefined});
+        retained.set(destination,file);
+      }
+    }
+    if (file === active) { replaceActive = true; focusPath = next?.path; }
+  }
+  for (const item of items) {
+    if (retained.has(item.path)) continue;
+    changed = true;
+    retained.set(item.path,isText(item) ? {...item,saved:item.content,readOnly:sourceReadOnly(p.me)} : item);
+  }
+  if (changed) { p.files = retained; p.revision++; }
+  if (replaceActive) {
+    if (visualMode) displayMode(false);
+    active = p.files.get(focusPath) || p.files.get(p.main) || p.files.values().next().value || null;
+    selectedDir = active ? directoryOf(active.path) : '';
+    remember('file.' + p.id,active?.path || '');
+    showActive();
+  }
 }
 function attachSession(p) {
   const getFile = () => p === project && isText(active) ? active : null;
@@ -466,6 +607,20 @@ function attachSession(p) {
     getSession:() => p.session,
     send:body => api(endpoint(p,'/cursor'),'POST',body)});
   let refreshing = false, refreshAgain = false, reloadPdf = false;
+  let changes = [];
+  p.applyFileResult = change => {
+    // Apply the owner's acknowledgement even if the event stream is reconnecting.
+    // A duplicate acknowledgement after the event has been applied is harmless.
+    if (p.files.has(change.path)) {
+      const items = [...p.files.values()].filter(file => file.path !== change.path);
+      if (change.file) items.push(change.file);
+      p.main = change.main;
+      reconcileFiles(p,items,[change]);
+      $('main-tag').hidden = !active || active.path !== p.main;
+      renderTree(); renderOutline(); renderStatus();
+    }
+    void refresh('files',change);
+  };
   async function refresh(type, data) {
     if (p !== project || p.revoked) return;
     if (type === 'comments' || type === 'reviews') {
@@ -476,7 +631,8 @@ function attachSession(p) {
       return;
     }
     if (type === 'sync') { p.comments.reload(); p.review.refresh(true); }
-    reloadPdf ||= type === 'pdf';
+    if (type === 'files' && (data?.action === 'rename' || data?.action === 'delete')) changes.push(data);
+    reloadPdf ||= type === 'sync' || type === 'pdf' && (!data?.target || data.target === p.proofTarget);
     refreshAgain = true;
     if (refreshing) return;
     refreshing = true;
@@ -486,20 +642,15 @@ function attachSession(p) {
         refreshAgain = reloadPdf = false;
         const data = await api(endpoint(p));
         if (p !== project || p.revoked) return;
-        for (const item of data.files) {
-          if (!p.files.has(item.path)) p.files.set(item.path, isText(item) ? {...item,saved:item.content,readOnly:sourceReadOnly(p.me)} : item);
-        }
-        for (const dir of data.directories || []) p.directories.add(dir.replace(/\/$/, ''));
+        if (refreshAgain) { reloadPdf ||= forcePdf; continue; }
+        p.directories = new Set((data.directories || []).map(dir => dir.replace(/\/$/, '')).filter(Boolean));
         if (data.name !== p.name) showProjectName(data.name);
         p.main = data.main; p.engine = data.engine || p.engine;
-        $('main-tag').hidden = active?.path !== p.main;
+        reconcileFiles(p,data.files,changes);
+        changes = [];
+        $('main-tag').hidden = !active || active.path !== p.main;
+        syncProof(p,{refresh:forcePdf});
         renderTree(); renderOutline();
-        const pdf = previewUrl(p,data);
-        if (!compiling && (pdf !== p.pdfUrl || forcePdf && pdf)) {
-          p.pdfUrl = pdf;
-          if (pdf) void preview.open(pdf,p.name).catch(report);
-          else preview.reset();
-        }
         renderStatus();
       }
     } catch (error) { if (p === project && !p.revoked && error.status >= 500) report(error); }
@@ -518,7 +669,9 @@ function attachSession(p) {
     },
     onRemote(file, before, op) {
       if (p !== project) return;
-      p.revision++; editor.remote(file,before,op); renderOutline();
+      p.revision++; editor.remote(file,before,op);
+      if (file === active) syncProof(p);
+      renderOutline();
       if (visualMode && file === active) visual.refresh(editor.selection());
     },
     onState({connection,count,revoked}) {
@@ -537,8 +690,9 @@ function attachSession(p) {
 }
 async function openProject(id, {autoCompile = true} = {}) {
   if (transitioning || compiling || !finishVisualEdit()) return;
-  if (project && project.id !== id && (project.review.hasDraft() || project.comments.hasDraft()) &&
-      !window.confirm('还有未提交的评论或修订草稿。离开这个项目会丢弃草稿，要继续吗？')) return;
+  if (project && project.id !== id && (project.review.hasDraft() || project.comments.hasDraft() || project.recoveredDrafts?.length) &&
+      !window.confirm('还有本地草稿。离开这个项目会丢弃草稿，要继续吗？')) return;
+  fileActions.closeMenu();
   transitioning = true; editor.lock(true); renderStatus();
   let shouldCompile = false;
   try {
@@ -552,7 +706,7 @@ async function openProject(id, {autoCompile = true} = {}) {
     if (visualMode) displayMode(false);
     active = null;
     project = {id:data.id, name:data.name, main:data.main, engine:data.engine || 'xelatex', files, me:data.me,
-      directories:new Set((data.directories || []).map(d => d.replace(/\/$/, '')).filter(Boolean)), pdfUrl:previewUrl({id},data),
+      directories:new Set((data.directories || []).map(d => d.replace(/\/$/, '')).filter(Boolean)), pdfUrl:null, proofTicket:0,
       revision:0, compiledRevision:0, compileOk:undefined};
     attachSession(project);
     saveFailure = ''; folds.clear(); preview.reset();
@@ -567,11 +721,10 @@ async function openProject(id, {autoCompile = true} = {}) {
     const first = files.get(recalled('file.' + project.id)) || files.get(data.main) || files.values().next().value;
     active = first || null;
     selectedDir = active ? directoryOf(active.path) : '';
-    showActive();
+    showActive(false,data);
     renderTree(); renderOutline();
-    if (project.pdfUrl) void preview.open(project.pdfUrl, project.name).catch(report);
-    else if (guestMode) preview.empty('等待项目发起人编译', 'PDF 生成后会自动显示在此处');
-    else shouldCompile = autoCompile && ['pdflatex', 'xelatex'].includes(project.engine) && !!project.main;
+    await project.proofLookup;
+    shouldCompile = !guestMode && !project.pdfUrl && autoCompile && ['pdflatex', 'xelatex'].includes(project.engine) && !!project.proofTarget;
   } finally {
     transitioning = false; editor.lock(false); renderStatus();
   }
@@ -580,35 +733,42 @@ async function openProject(id, {autoCompile = true} = {}) {
 async function compile() {
   if (guestMode || !project || compiling || transitioning || !finishVisualEdit()) return;
   const p = project;
-  const revision = p.revision;
+  syncProof(p);
+  const target = p.proofTarget, engine = p.engine, revision = p.revision;
+  if (!target) return;
+  p.building = target;
   compiling = true; editor.lock(true); renderStatus();
-  preview.empty('正在编译', '正在生成主文档的 PDF');
+  preview.empty('正在编译', target);
   try {
     await saveAll(p);
-    const pending = api(endpoint(p,'/compile'), 'POST', {});
+    const pending = api(endpoint(p,'/compile'), 'POST', {target});
     editor.lock(false);
     if (visualMode) visual.setReadOnly($('source').readOnly);
     const result = await pending;
-    if (p !== project) return;
+    if (p !== project || p.proofTarget !== target || p.engine !== engine) return;
+    p.proofTicket++;
     p.compileOk = result.ok;
     showLog(result.log || '',result.errors || []);
     if (result.ok) {
       const notes = result.warnings?.length || 0;
       p.buildSummary = ['编译成功', result.engine, notes ? `${notes} 条提示，见日志` : ''].filter(Boolean).join(' · ');
       p.compiledRevision = revision;
-      p.pdfUrl = result.pdfUrl;
-      if (result.pdfUrl) await preview.open(result.pdfUrl,p.name);
+      p.pdfUrl = previewUrl(p,result);
+      if (p.pdfUrl) await preview.open(p.pdfUrl,pdfFilename(p));
     } else {
       setLog(true);
       preview.empty('编译失败','请查看编译日志并修正源码');
     }
   } catch (error) {
+    if (p !== project || p.proofTarget !== target || p.engine !== engine) return;
     p.compileOk = false;
     showLog(error.message); setLog(true);
     preview.empty('编译失败','请查看编译日志');
     throw error;
   } finally {
-    compiling = false; editor.lock(false); renderStatus();
+    p.building = null; compiling = false; editor.lock(false); renderStatus();
+    if (p.refreshAfterBuild && p === project && !p.revoked && p.proofTarget === target) syncProof(p,{refresh:true});
+    p.refreshAfterBuild = false;
   }
 }
 async function exportSource() {
@@ -675,8 +835,7 @@ async function submitMain(event) {
     await saveAll();
     await api(endpoint(project, '/main'), 'PUT', {path, engine});
     project.main = path; project.engine = engine; project.revision++;
-    project.pdfUrl = null; project.compileOk = undefined;
-    preview.reset(); showLog(); setLog(false);
+    syncProof(project,{refresh:true});
     if (mainChanged) selectFile(path);
     $('main-dialog').close();
   } catch (error) {
@@ -869,7 +1028,7 @@ document.querySelectorAll('.mobile-tabs button').forEach(b => { b.onclick = () =
 window.addEventListener('beforeunload', e => {
   const hasDraft = project && [...project.files.values()].some(file =>
     typeof file.permissionDraft === 'string' && file.permissionDraft !== file.downloadedPermissionDraft);
-  if (dirty() || hasDraft || project?.comments.hasDraft() || visual.hasPending()) { e.preventDefault(); e.returnValue = true; }
+  if (dirty() || hasDraft || project?.recoveredDrafts?.length || project?.comments.hasDraft() || visual.hasPending()) { e.preventDefault(); e.returnValue = true; }
 });
 window.addEventListener('hashchange', async () => {
   if (location.hash === initialHash || !guestMode && !location.hash.startsWith('#join=')) return;

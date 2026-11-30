@@ -151,3 +151,45 @@ test('import, edit, upload, compile and export preserve a nested manuscript', { 
   assert.ok((await settings('auto')).ok);
   assert.ok((await (await fetch(base)).json()).pdfUrl);
 });
+
+test('compiling a second entry preserves the first entry PDF, SyncTeX and project default', {timeout:120_000}, async t => {
+  const origin = await startStudio(t);
+  const extra = '附录/supplement.tex';
+  const source = label => ['\\documentclass{article}','\\begin{document}',label,'\\end{document}'].join('\n');
+  const imported = await fetch(origin + '/api/projects/import?name=Two', {method:'POST',
+    headers:{'Content-Type':'application/zip'}, body:zipSync({'main.tex':strToU8(source('Primary study')), [extra]:strToU8(source('Supplement'))})});
+  const project = await imported.json();
+  assert.equal(project.main,'main.tex');
+  const base = origin + '/api/projects/' + project.id;
+  const build = async target => (await fetch(base + '/compile', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body:JSON.stringify({target})})).json();
+  const first = await build(), second = await build(extra);
+  assert.ok(first.ok,first.log);
+  assert.ok(second.ok,second.log);
+  assert.equal(second.target,extra);
+  const status = await (await fetch(base + '/compile?' + new URLSearchParams({target:extra}))).json();
+  assert.equal(status.pdfUrl,second.pdfUrl);
+  const details = await (await fetch(base)).json();
+  assert.equal(details.main,'main.tex');
+  assert.equal(details.pdfUrl,first.pdfUrl);
+  const bodies = [];
+  for (const proof of [first,second]) {
+    const response = await fetch(origin + proof.pdfUrl);
+    assert.ok(response.ok);
+    bodies.push(Buffer.from(await response.arrayBuffer()));
+    const query = new URL(proof.pdfUrl, origin).searchParams;
+    query.set('path',proof.target); query.set('line','3');
+    const forward = await (await fetch(base + '/synctex?' + query)).json();
+    assert.equal(forward.page,1, JSON.stringify(forward));
+    query.set('path',proof === first ? extra : 'main.tex');
+    assert.equal((await fetch(base + '/synctex?' + query)).status,404);
+  }
+  assert.notDeepEqual(...bodies);
+  const edit = await fetch(base + '/files', {method:'PUT', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({path:extra, content:source('\\UndefinedSupplementCommand')})});
+  assert.ok(edit.ok);
+  const failed = await build(extra);
+  assert.equal(failed.ok,false);
+  assert.equal(failed.pdfUrl,second.pdfUrl);
+  assert.equal((await (await fetch(base)).json()).pdfUrl,first.pdfUrl);
+});

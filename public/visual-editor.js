@@ -571,7 +571,11 @@ export function createVisualEditor({root, getSource, replace, getKeys, openSourc
 
   return {
     show({offset = 0, endOffset = offset, focus = false} = {}) { enabled = true; root.hidden = false; redraw({offset,endOffset,focus}); },
-    hide() { enabled = false; root.hidden = true; closePanel(); },
+    hide() {
+      enabled = false;
+      if (editingIME) { editingIME = null; composition?.(false); }
+      root.hidden = true; closePanel();
+    },
     refresh(options = {}) { if (source() !== rendered) redraw(options); },
     setReadOnly(value) {
       if (value === readOnly) return;
@@ -585,6 +589,7 @@ export function createVisualEditor({root, getSource, replace, getKeys, openSourc
       redraw();
     },
     focus() { focusAt(selected.from,selected.to,true); },
+    pendingText() { return editingIME ? editingIME.textContent : panel?.field.value; },
     insert, commitPending, hasPending,
   };
 }

@@ -332,6 +332,15 @@ export function createReviewPanel({root,source,getFile,getMember,getVersion,api,
   window.addEventListener('beforeunload',warn);
   return {
     refresh, original, hasDraft,
+    changeFile(from, to, recover) {
+      const state = drafts.get(from);
+      if (!state) return;
+      drafts.delete(from);
+      if (to) {
+        if (state.retry) state.retry.path = to;
+        drafts.set(to,state);
+      } else if (dirty(state)) recover('修订',state.current);
+    },
     open() { expanded = true; refresh(true); },
     close() {
       closed = true; request++; window.removeEventListener('beforeunload',warn);

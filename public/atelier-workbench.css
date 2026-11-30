@@ -148,7 +148,7 @@ body { background: var(--paper); }
 .proof-heading h2 { display: flex; align-items: center; gap: 9px; font-weight: 500; }
 .proof-heading h2 svg { color: #d4c1a2; width: 19px; height: 19px; }
 .pdf-stage { padding: clamp(14px, 1.7vw, 28px); background: var(--proof); }
-#pdf-page { box-shadow: 0 3px 15px #15171966; }
+.pdf-sheet { box-shadow: 0 3px 15px #15171966; }
 .empty-preview, .paper-icon svg { color: var(--proof-muted); }
 .empty-preview strong { color: var(--proof-ink); font: 500 24px var(--press-serif); }
 .preview-tools {

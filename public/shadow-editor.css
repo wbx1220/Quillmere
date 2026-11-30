@@ -88,7 +88,7 @@ html[data-theme="shadow"] {
   .proof-heading h2 svg { color: var(--sh-accent); }
   .pdf-stage { background: var(--sh-bg); }
   #pdf-page, #pdf-fallback { color-scheme: light; }
-  #pdf-page { box-shadow: 0 3px 20px rgb(0 0 0 / .28); }
+  .pdf-sheet { box-shadow: 0 3px 20px rgb(0 0 0 / .28); }
   .compile-button, .visual-apply, #review-panel #review-submit {
     background: var(--sh-accent); color: var(--sh-on-accent);
     box-shadow: inset 0 1px rgb(255 255 255 / .22);

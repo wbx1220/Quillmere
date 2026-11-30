@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { copyFile, lstat, mkdir, mkdtemp, open, readFile, readdir, rename, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -13,7 +13,7 @@ import { ReviewStore } from './review.mjs';
 import { querySyncTeX } from './synctex.mjs';
 import { ProjectSharing, changeMembership, readMembership } from './sharing.mjs';
 import { advanceCursors, updateCursor } from './presence.mjs';
-import { extractProjectZip, isProjectPathComponent, maxZipBytes } from './import-zip.mjs';
+import { extractProjectZip, hasDocumentClass, isProjectPathComponent, mainCandidates, maxZipBytes } from './import-zip.mjs';
 
 const appDir = path.dirname(fileURLToPath(import.meta.url));
 const projectsDir = path.join(path.resolve(process.env.LATEX_STUDIO_DATA || path.join(appDir, 'data')), 'projects');
@@ -30,6 +30,7 @@ const imageTypes = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/
 const editQueues = new Map();
 const compileQueues = new Map();
 const shareQueues = new Map();
+const pendingFileChanges = new Set();
 const port = Number(process.env.PORT ?? 4317);
 if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('PORT 必须是 0 到 65535 之间的整数。');
 const sharing = new ProjectSharing((req, res) => handleRequest(req, res, true), port);
@@ -61,7 +62,10 @@ function problem(status, message) {
 
 function serialized(queues, id, task) {
   const previous = queues.get(id) || Promise.resolve();
-  const current = previous.catch(() => {}).then(task);
+  const current = previous.catch(() => {}).then(async () => {
+    if (queues === editQueues && pendingFileChanges.has(id)) await finishFileChange(id);
+    return task();
+  });
   queues.set(id, current);
   return current.finally(() => {
     if (queues.get(id) === current) queues.delete(id);
@@ -84,7 +88,7 @@ function validComponent(name) {
 }
 
 function projectPathParts(name) {
-  if (typeof name !== 'string' || name.length > 1000) throw problem(400, '文件路径无效。');
+  if (typeof name !== 'string' || !name.isWellFormed() || name.length > 1000) throw problem(400, '文件路径无效。');
   const parts = name.split('/');
   if (!parts.every(isProjectPathComponent)) throw problem(400, '请使用普通文件名，子目录用 / 分隔。');
   return parts;
@@ -168,7 +172,7 @@ async function createProject(id, name, { zip, original } = {}) {
   try {
     const source = path.join(staging, 'source');
     await mkdir(source);
-    let main = original?.main ?? defaultMain;
+    let main = original ? original.main : defaultMain;
     if (zip) {
       ({ main } = await extractProjectZip(zip, source));
     } else {
@@ -217,16 +221,51 @@ async function manageProject(id, fields) {
   return projectSummary(id);
 }
 
-async function pdfUrl({ id, main, engine }) {
-  const { output } = locations(id);
-  await directoryAt(output);
-  const info = await infoAt(path.join(output, 'document.pdf'));
-  if (!info?.isFile()) return null;
-  // Older builds used XeLaTeX, first with no marker and later with a main-file string.
+async function proofSettings(output) {
   const marker = path.join(output, 'document-main.json');
   const saved = (await infoAt(marker))?.isFile() ? JSON.parse(await readFile(marker, 'utf8')) : defaultMain;
-  const previous = typeof saved === 'string' ? { main: saved, engine: legacyEngine } : saved;
-  return previous.main === main && previous.engine === engine ? `/api/projects/${id}/pdf?v=${info.mtimeMs}` : null;
+  return typeof saved === 'string' ? { main: saved, engine: legacyEngine } : saved;
+}
+
+async function proofDirectory(id, target, create = false) {
+  const { output } = locations(id);
+  await directoryAt(output);
+  // Keep the existing root PDF and its SyncTeX mapping available to older projects.
+  if ((await proofSettings(output)).main === target) return output;
+  const targets = path.join(output, 'targets');
+  const directory = path.join(targets, createHash('sha256').update(target).digest('hex'));
+  for (const dir of [targets, directory]) {
+    if (create) await mkdir(dir, { recursive: true });
+    else if (!await infoAt(dir)) return null;
+    await directoryAt(dir);
+  }
+  return directory;
+}
+
+async function invalidateFilePreview(id, filename) {
+  if (!/\.tex$/i.test(filename)) return;
+  const dir = await proofDirectory(id, filename);
+  if (dir && (await infoAt(path.join(dir, 'document.pdf')))?.isFile()) {
+    await writeJsonAtomic(path.join(dir, 'document-main.json'), { main: filename, engine: null });
+  }
+}
+
+async function pdfUrl({ id, main, engine }, target = main) {
+  if (!target) return null;
+  const output = await proofDirectory(id, target);
+  if (!output) return null;
+  const previous = await proofSettings(output);
+  if (previous.main !== target || previous.engine !== engine) return null;
+  const info = await infoAt(path.join(output, 'document.pdf'));
+  if (!info?.isFile()) return null;
+  return `/api/projects/${id}/pdf?` + new URLSearchParams({ target, v: String(info.mtimeMs) });
+}
+
+async function requestedTarget(project, target) {
+  if (target === undefined || target === null) target = project.main;
+  if (typeof target !== 'string' || !/\.tex$/i.test(target)) throw problem(400, '请选择一个 .tex 文件作为编译入口。');
+  await existingFile(locations(project.id).source, projectPathParts(target), true);
+  return target;
 }
 
 function assetKind(filename) {
@@ -244,6 +283,11 @@ async function editableText(filename) {
   catch { return null; }
 }
 
+async function listedFile(source, name) {
+  const content = await editableText(path.join(source, name));
+  return content === null ? {path: name, kind: assetKind(name)} : {path: name, content};
+}
+
 async function projectDetails(id) {
   const project = await metadata(id);
   const { source } = locations(id);
@@ -251,26 +295,23 @@ async function projectDetails(id) {
   const { files: names, directories } = await readTree(source);
   names.sort((a, b) => Number(b === project.main) - Number(a === project.main) || a.localeCompare(b, 'zh-CN'));
   const files = [];
-  for (const name of names) {
-    const content = await editableText(path.join(source, name));
-    files.push(content === null ? { path: name, kind: assetKind(name) } : { path: name, content });
-  }
+  for (const name of names) files.push(await listedFile(source, name));
   const mainCandidates = names.filter(name => path.extname(name).toLowerCase() === '.tex');
   return { ...project, mainCandidates, files, directories, pdfUrl: await pdfUrl(project) };
 }
 
-async function writableChild(parent, name) {
+async function writableChild(parent, name, except) {
   // Keep projects portable to the same case-insensitive and Unicode-normalizing
   // file systems as imported ZIPs, including when the server runs on Linux.
   const key = name.normalize('NFC').toLowerCase();
-  const conflict = (await readdir(parent)).some(existing => existing !== name && existing.normalize('NFC').toLowerCase() === key);
+  const conflict = (await readdir(parent)).some(existing => existing !== name && existing !== except && existing.normalize('NFC').toLowerCase() === key);
   if (conflict) throw problem(409, '路径与已有文件名的大小写或字符形式冲突。');
   return path.join(parent, name);
 }
 
 async function storeSourceFile(id, filename, content, createOnly) {
   const parts = projectPathParts(filename);
-  await metadata(id);
+  const project = await projectRecord(id);
   let parent = locations(id).source;
   await directoryAt(parent);
   for (const part of parts.slice(0, -1)) {
@@ -291,6 +332,9 @@ async function storeSourceFile(id, filename, content, createOnly) {
   try {
     await writeFile(temp, content, { flag: 'wx' });
     await rename(temp, target);
+    if (!project.main && /\.tex$/i.test(filename)) {
+      await writeJsonAtomic(locations(id).meta, {...project, main: filename});
+    }
   } finally {
     await rm(temp, { force: true });
   }
@@ -343,6 +387,132 @@ async function setMain(id, filename, requestedEngine) {
   return { ok: true, main: filename, engine };
 }
 
+async function mainAfterFileChange(source, main, oldPath, newPath) {
+  if (main && main !== oldPath) return main;
+  if (newPath && /\.tex$/i.test(newPath)) return newPath;
+  const candidates = [];
+  for (const name of (await readTree(source)).files) {
+    if (name !== oldPath && /\.tex$/i.test(name)) {
+      const text = await editableText(path.join(source, name));
+      candidates.push({name, documentClass: hasDocumentClass(text ?? '')});
+    }
+  }
+  return mainCandidates(candidates)[0] ?? null;
+}
+
+// A single durable intent covers the source, the main setting and the two
+// annotation stores. Uninstalled staged files can be published after a restart.
+async function retireFileChange(id, transaction) {
+  const completed = path.join(locations(id).dir, '.completed-' + randomUUID());
+  await rename(transaction, completed);
+  pendingFileChanges.delete(id);
+  await rm(completed, {recursive: true, force: true}).catch(error => console.error('无法清理文件操作暂存目录', error));
+}
+
+async function finishFileChange(id) {
+  const {dir, source, meta} = locations(id);
+  const transaction = path.join(dir, '.file-change');
+  await directoryAt(transaction);
+  const plan = path.join(transaction, 'plan.json'), applying = path.join(transaction, 'apply.json');
+  const preparing = await infoAt(plan);
+  const {path: oldPath, newPath, main, clientId, hadReviews} = JSON.parse(await readFile(preparing ? plan : applying, 'utf8'));
+  const parts = projectPathParts(oldPath);
+  if (newPath !== null) {
+    projectPathParts(newPath);
+    if (path.posix.dirname(newPath) !== path.posix.dirname(oldPath)) throw problem(400, '重命名时请保留原目录。');
+  }
+  let parent = source;
+  await directoryAt(parent);
+  for (const part of parts.slice(0, -1)) {
+    parent = path.join(parent, part);
+    await directoryAt(parent);
+  }
+  const stagedSource = path.join(transaction, 'source');
+  if (preparing) {
+    if (!(await infoAt(stagedSource))) {
+      try { await rename(await existingFile(source, parts, true), stagedSource); }
+      catch (error) {
+        // A locked/missing source changed nothing. Cancel the intent so an
+        // unrelated edit or a later restart cannot unexpectedly commit it.
+        await retireFileChange(id, transaction);
+        throw error;
+      }
+    }
+    await rename(plan, applying);
+  }
+  if (newPath && await infoAt(stagedSource)) {
+    try {
+      const target = await writableChild(parent, path.posix.basename(newPath));
+      if (await infoAt(target)) throw problem(409, '同名文件已存在。');
+      await rename(stagedSource, target);
+    } catch (error) {
+      const original = path.join(parent, parts.at(-1));
+      if (!(await infoAt(original))) {
+        await rename(stagedSource, original);
+        await retireFileChange(id, transaction);
+      }
+      throw error;
+    }
+  }
+
+  const oldReviews = reviews.filename(id, oldPath);
+  if (newPath) {
+    const newReviews = reviews.filename(id, newPath);
+    if (await infoAt(oldReviews)) await rename(oldReviews, newReviews);
+    else if (!hadReviews) await rm(newReviews, {force: true});
+  } else await rm(oldReviews, {force: true});
+  const stagedComments = path.join(transaction, 'comments.json');
+  if (await infoAt(stagedComments)) await rename(stagedComments, comments.filename(id));
+  await invalidateFilePreview(id, oldPath);
+  if (newPath) await invalidateFilePreview(id, newPath);
+  const stagedMeta = path.join(transaction, 'project.json');
+  if (await infoAt(stagedMeta)) await rename(stagedMeta, meta);
+  await retireFileChange(id, transaction);
+  collaboration.relocate(id, oldPath, newPath);
+  for (const client of sharing.rooms.get(id) || []) {
+    if (client.cursor?.path === oldPath) client.cursor = null;
+  }
+  const change = {ok: true, action: newPath ? 'rename' : 'delete', path: oldPath, main, clientId,
+    ...(newPath ? {newPath} : {})};
+  sharing.publish(id, 'files', change);
+  sharing.publishPresence(id);
+  return change;
+}
+
+async function changeProjectFile(id, action, data) {
+  const {dir, source} = locations(id);
+  const oldPath = data.path, newPath = action === 'rename' ? data.newPath : null;
+  const parts = projectPathParts(oldPath);
+  const original = await existingFile(source, parts, true);
+  const project = await projectRecord(id);
+  if (action === 'rename') {
+    const nextParts = projectPathParts(newPath);
+    if (path.posix.dirname(newPath) !== path.posix.dirname(oldPath)) throw problem(400, '重命名时请保留原目录。');
+    if (oldPath === newPath) return {ok: true, path: oldPath, newPath, main: project.main, file: await listedFile(source, newPath)};
+    const parent = path.dirname(original);
+    const name = nextParts.at(-1);
+    await writableChild(parent, name, parts.at(-1));
+    if ((await readdir(parent)).includes(name)) throw problem(409, '同名文件或目录已存在。');
+  }
+  const main = await mainAfterFileChange(source, project.main, oldPath, newPath);
+  const staging = await mkdtemp(path.join(dir, '.prepare-file-'));
+  const transaction = path.join(dir, '.file-change');
+  try {
+    await comments.stageRelocation(id, oldPath, newPath, path.join(staging, 'comments.json'));
+    await writeJsonAtomic(path.join(staging, 'project.json'), {...project, main});
+    const clientId = typeof data.clientId === 'string' && /^[\w-]{1,100}$/.test(data.clientId) ? data.clientId : undefined;
+    const hadReviews = !!(await infoAt(reviews.filename(id, oldPath)));
+    await writeJsonAtomic(path.join(staging, 'plan.json'), {path: oldPath, newPath, main, clientId, hadReviews});
+    await rename(staging, transaction);
+    pendingFileChanges.add(id);
+  } finally {
+    await rm(staging, {recursive: true, force: true});
+  }
+  const result = await finishFileChange(id);
+  if (newPath) result.file = await listedFile(source, newPath);
+  return result;
+}
+
 function validImage(bytes, type) {
   if (type === 'image/png') {
     return bytes.length >= 33 && bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')) &&
@@ -366,7 +536,7 @@ async function saveImage(id, filename, req) {
   return { ok: true, path: filename, kind: assetKind(filename) };
 }
 
-async function compile(id) {
+async function compile(id, target) {
   const p = locations(id);
   await metadata(id);
   await directoryAt(p.output);
@@ -374,13 +544,15 @@ async function compile(id) {
   try {
     const project = await serialized(editQueues, id, async () => {
       const project = await metadata(id);
+      target = await requestedTarget(project, target);
       await copyTree(p.source, snapshot);
       return project;
     });
-    const { main, engine } = project;
-    const result = await compileProject({ sourceDir: snapshot, main, engine, outputDir: p.output });
-    if (result.ok) await writeJsonAtomic(path.join(p.output, 'document-main.json'), { main, engine });
-    return { ...result, pdfUrl: await pdfUrl(project) };
+    const { engine } = project;
+    const outputDir = await proofDirectory(id, target, true);
+    const result = await compileProject({ sourceDir: snapshot, main: target, engine, outputDir });
+    if (result.ok) await writeJsonAtomic(path.join(outputDir, 'document-main.json'), { main: target, engine });
+    return { ...result, target, pdfUrl: await pdfUrl(project, target) };
   } finally {
     await rm(snapshot, { recursive: true, force: true });
   }
@@ -464,16 +636,18 @@ async function serveFile(req, res, dir, parts) {
   return sendFile(req, res, file, mime[path.extname(file)] || 'application/octet-stream');
 }
 
-async function serveAsset(req, res, id, filename) {
+async function serveAsset(req, res, id, filename, download) {
   const parts = projectPathParts(filename);
   await metadata(id);
   const file = await existingFile(locations(id).source, parts, true);
   res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
-  if (assetKind(filename) === 'image') {
+  if (!download && assetKind(filename) === 'image') {
     return sendFile(req, res, file, imageTypes[path.extname(filename).toLowerCase()]);
   }
-  const encoded = encodeURIComponent(parts.at(-1)).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16));
-  res.setHeader('Content-Disposition', `attachment; filename="asset"; filename*=UTF-8''${encoded}`);
+  const name = parts.at(-1);
+  const fallback = name.replace(/[^\x20-\x7e]/g, '_');
+  const encoded = encodeURIComponent(name).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16));
+  res.setHeader('Content-Disposition', `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`);
   return sendFile(req, res, file, 'application/octet-stream');
 }
 
@@ -541,7 +715,7 @@ async function handleRequest(req, res, guestListener) {
     checkInvite();
     if (shared) {
       const action = shared[3] || '';
-      const allowed = req.method === 'GET' && ['', 'document', 'events', 'asset', 'pdf', 'comments', 'reviews', 'synctex'].includes(action)
+      const allowed = req.method === 'GET' && ['', 'document', 'events', 'asset', 'pdf', 'compile', 'comments', 'reviews', 'synctex'].includes(action)
         || req.method === 'HEAD' && ['asset', 'pdf'].includes(action)
         || req.method === 'POST' && ['ops', 'cursor', 'comments', 'reviews'].includes(action);
       if (!allowed) throw problem(403, '此操作需要项目发起人。');
@@ -642,6 +816,13 @@ async function handleRequest(req, res, guestListener) {
         });
         return json(res, 200, result);
       }
+      if (action === 'files' && ['PATCH', 'DELETE'].includes(req.method)) {
+        const fields = await readJson(req, 8192);
+        const operation = req.method === 'PATCH' ? 'rename' : 'delete';
+        const result = await serialized(compileQueues, id, () =>
+          serialized(editQueues, id, () => changeProjectFile(id, operation, fields)));
+        return json(res, 200, result);
+      }
       if (action === 'files' && req.method === 'PUT') {
         // JSON control-character escapes can occupy six bytes per source byte.
         const data = await readJson(req, 6 * textLimit + 8192);
@@ -666,26 +847,35 @@ async function handleRequest(req, res, guestListener) {
         return json(res, 201, result);
       }
       if (action === 'asset' && ['GET', 'HEAD'].includes(req.method)) {
-        return await serveAsset(req, res, id, url.searchParams.get('path'));
+        return await serveAsset(req, res, id, url.searchParams.get('path'), url.searchParams.get('download') === '1');
       }
       if (action === 'compile' && req.method === 'POST') {
-        await readJson(req);
-        const result = await serialized(compileQueues, id, () => compile(id));
-        if (result.ok) sharing.publish(id, 'pdf', {});
+        const body = await readJson(req);
+        const result = await serialized(compileQueues, id, () => compile(id, body?.target));
+        if (result.ok) sharing.publish(id, 'pdf', { target: result.target });
         return json(res, 200, result);
+      }
+      if (action === 'compile' && req.method === 'GET') {
+        const project = await metadata(id);
+        const target = await requestedTarget(project, url.searchParams.get('target'));
+        const pdf = await pdfUrl(project, target);
+        return json(res, 200, { target, pdfUrl: shared && pdf ? pdf.replace('/api/projects/' + id, '/api/shared/' + id + '/' + shared[2]) : pdf });
       }
       if (action === 'pdf' && ['HEAD', 'GET'].includes(req.method)) {
         const project = await metadata(id);
-        const current = await pdfUrl(project);
+        const target = await requestedTarget(project, url.searchParams.get('target'));
+        const current = await pdfUrl(project, target);
         if (!current) throw problem(404, '当前编译设置还没有对应的 PDF。');
         const version = url.searchParams.get('v');
-        return await sendFile(req, res, await existingFile(p.output, ['document.pdf']), 'application/pdf', version);
+        return await sendFile(req, res, await existingFile(await proofDirectory(id, target), ['document.pdf']), 'application/pdf', version);
       }
       if (action === 'synctex' && req.method === 'GET') {
         const result = await serialized(compileQueues, id, async () => {
           checkInvite();
-          if (!await pdfUrl(await metadata(id))) throw problem(404,'先编译主文档，再定位。');
-          return querySyncTeX({outputDir:p.output,sourceDir:p.source,params:url.searchParams});
+          const project = await metadata(id);
+          const target = await requestedTarget(project, url.searchParams.get('target'));
+          if (!await pdfUrl(project, target)) throw problem(404,'请先编译当前文档，再定位。');
+          return querySyncTeX({outputDir:await proofDirectory(id, target),sourceDir:p.source,params:url.searchParams});
         });
         return json(res, 200, result);
       }
@@ -738,6 +928,10 @@ if (!(await infoAt(locations(defaultId).dir))) {
 }
 for (const entry of await readdir(projectsDir, { withFileTypes: true })) {
   if (!entry.isDirectory() || !validId(entry.name)) continue;
+  if ((await infoAt(path.join(locations(entry.name).dir, '.file-change')))?.isDirectory()) {
+    pendingFileChanges.add(entry.name);
+    await finishFileChange(entry.name).catch(error => console.error('项目文件操作待恢复', entry.name, error));
+  }
   const filename = path.join(locations(entry.name).dir, 'invite.json');
   if (!(await infoAt(filename))?.isFile()) continue;
   try {

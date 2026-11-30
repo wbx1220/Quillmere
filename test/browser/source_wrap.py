@@ -48,7 +48,7 @@ def exercise(browser, origin, path):
     source = owner.locator("#source")
     expect(source).to_be_editable()
     expect(source).to_have_attribute("wrap", "soft")
-    expect(owner.locator("#pdf-page canvas")).to_be_visible(timeout=45000)
+    expect(owner.get_by_role("img", name="PDF 第 1 页", exact=True)).to_be_visible(timeout=45000)
     owner.locator("#share-open").click()
     link = add_member(owner, "同行", "editor")
     owner.locator("#share-close").click()

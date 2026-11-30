@@ -21,11 +21,15 @@ npm.cmd start
 
 1. 首页按最近修改时间列出论文。点项目名即可继续上次的文件，也可以点「新建项目」，为新论文命名。写作时点左上角 Quillmere 可返回首页，项目菜单里也有「返回项目首页」。收藏编辑器地址可直达某篇论文。[Overleaf 项目首页与新建流程](https://docs.overleaf.com/getting-started/your-first-project)
 2. 编辑 `main.tex` 或 `sections/reconstruction.tex`。新增文件时可直接填写 `sections/results.tex` 这样的路径，用 `\input{sections/results}` 在主文档中引用。
-3. 编辑会自动保存。按 `Ctrl+S` 立即保存，按 `Ctrl+Enter` 保存并编译主文档。
-4. 右侧 PDF 上方可以重新编译、打开日志、下载、翻页和缩放。编译报错时，点击日志中带文件名和行号的错误即可回到对应源码。
+3. 编辑会自动保存。按 `Ctrl+S` 立即保存。点「编译」或按 `Ctrl+Enter` 会先保存，再编译当前文件对应的文档。例如，同一项目里有可以独立编译的 `main.tex` 和 `supplement.tex`，打开哪一份就编译哪一份。
+4. 在右侧 PDF 预览中，用滚轮、触控板或手指上下滑动即可连续阅读。工具栏显示当前页和总页数，左右翻页按钮可逐页跳转，「适宽」可让页面适应预览栏宽度。编译报错时，点击日志中带文件名和行号的错误即可回到对应源码。
 5. 通过「导出源码」下载 ZIP，其中保留了 `.tex` 等源文件和目录结构，可以继续在本地或 Overleaf 中编辑。
 
 桌面上可以从「视图」选择并排、仅源码或仅 PDF。拖动中间的分隔条可调整两栏宽度，双击可恢复均分。点左侧文件图标可收起或展开文件与大纲。浏览器会记住这些设置。手机上用「文件」「编辑」「预览」三个标签切换。
+
+在文件栏中点文件名旁的「…」，或右键点击文件，可以下载该文件的原件。项目发起人还可以在这里重命名或删除文件，删除前会出现确认框。若其他源码通过 `\input`、`\includegraphics` 等命令引用了改名的文件，记得同步更新这些路径。
+
+打开章节时，Quillmere 会根据 `\input{…}` 和 `\include{…}` 中的文件路径寻找包含它的入口。若主文档也使用这一章，会优先选主文档。如果想指定另一份稿件，或项目通过自定义宏加载章节，可在章节开头写 `% !TeX root = ../supplement.tex`，路径从章节所在目录算起。找不到引用关系时会使用项目主文档。切换入口也会切换 PDF 预览，并保留项目菜单中的默认主文档设置。
 
 源码默认按当前栏宽自动换行，左侧行号对应文件中的实际行。桌面「编辑」菜单和手机左上角的「…」都可以切换「源码自动换行」。[桌面工作区](editor-desktop.png) · [手机源码视图](editor-mobile.png)
 
@@ -51,7 +55,7 @@ npm.cmd start
 
 1. 从 Overleaf 下载项目的源码 ZIP。在 Quillmere 首页点「导入 Overleaf ZIP」，选好文件，确认项目名称后导入并打开。在编辑器中也可以从项目菜单导入。每次导入都会创建独立项目。
 2. Quillmere 保留 ZIP 中的相对路径、最外层文件夹、空目录和二进制资源。它优先识别根目录的 `main.tex`，也会识别其他含 `\documentclass` 的入口。可在项目菜单的「主文档与编译器」中切换入口或指定原项目使用的引擎。
-3. 按 `Ctrl+Enter` 编译。编译工作目录是主文档所在目录，项目根目录也加入 TeX 搜索路径。例如 `投稿/paper.tex` 可继续用 `\input{sections/results}` 引用 `投稿/sections/results.tex`。
+3. 按 `Ctrl+Enter` 编译。编译工作目录是本次入口文件所在目录，项目根目录也加入 TeX 搜索路径。例如 `投稿/paper.tex` 可继续用 `\input{sections/results}` 引用 `投稿/sections/results.tex`。
 
 新导入的 ZIP 默认自动识别编译器，优先读取主文件开头的 `% !TeX program = …`，其次参考导言区的宏包与文档类，普通稿件默认使用 pdfLaTeX。也可以手动指定 pdfLaTeX、XeLaTeX 或 LuaLaTeX，设置按项目保存。旧项目与中文模板沿用 XeLaTeX。普通 Overleaf 源码 ZIP 只携带项目文件，排版仍受本机 TeX 版本、字体及宏包影响。
 
@@ -116,7 +120,7 @@ $env:MOYE_SHARE_PORT = '4318'
 | 位置 | 用途 |
 | --- | --- |
 | `data/projects/<id>/source/` | 每份文稿的源文件、图片与原始目录结构 |
-| `data/projects/<id>/output/document.pdf` | 最近一次成功编译的 PDF |
+| `data/projects/<id>/output/` | 已编译入口的 PDF 与 SyncTeX 定位数据 |
 | `examples/paper/` | 新建项目使用的中文、多文件论文模板 |
 | `public/` | 浏览器端的编辑器、文件树和 PDF.js 预览 |
 | `server.mjs` | 项目存储、自动保存和本机 HTTP 接口 |

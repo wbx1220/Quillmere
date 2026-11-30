@@ -85,7 +85,12 @@ async function readContent(zip, entry) {
   return Buffer.concat(chunks, length);
 }
 
-function mainCandidates(texFiles) {
+export function hasDocumentClass(text) {
+  const preamble = text.replace(/(^|[^\\])%[^\r\n]*/gm, '$1');
+  return /\\document(?:class|style)\s*[[{]/.test(preamble);
+}
+
+export function mainCandidates(texFiles) {
   function rank(file) {
     if (file.name.toLowerCase() === 'main.tex') return 0;
     if (file.documentClass) return 1;
@@ -120,8 +125,7 @@ export async function extractProjectZip(buffer, targetDir) {
         await mkdir(path.dirname(file), { recursive: true });
         await writeFile(file, contents, { flag: 'wx' });
         if (/\.tex$/i.test(name)) {
-          const preamble = contents.toString('utf8').replace(/(^|[^\\])%[^\r\n]*/gm, '$1');
-          texFiles.push({ name, documentClass: /\\document(?:class|style)\s*[[{]/.test(preamble) });
+          texFiles.push({ name, documentClass: hasDocumentClass(contents.toString('utf8')) });
         }
       }
     }

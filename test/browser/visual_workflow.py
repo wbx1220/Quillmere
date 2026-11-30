@@ -58,7 +58,7 @@ def compile_ui(page):
     result = wait.value.json()
     assert result["ok"], result.get("log", "")[-2500:]
     expect(page.locator("#compile")).to_be_enabled(timeout=90000)
-    expect(page.locator("#pdf-page canvas")).to_be_visible()
+    expect(page.get_by_role("img", name="PDF 第 1 页", exact=True)).to_be_visible()
     pdf = page.request.get(urljoin(page.url, result["pdfUrl"]))
     assert pdf.ok
     return pdf.body(), result
@@ -72,7 +72,7 @@ def edit_and_compile(page, url, data, initial, revised, artifacts):
     visual_source = data / "projects/research-notes/source"
     pristine = source_files(visual_source)
     page.goto(url + "/editor.html")
-    expect(page.locator("#pdf-page canvas")).to_be_visible(timeout=90000)
+    expect(page.get_by_role("img", name="PDF 第 1 页", exact=True)).to_be_visible(timeout=90000)
     expect(page.locator("#compile")).to_be_enabled()
     before = page.request.get(page.locator("#download").get_attribute("href")).body()
     page.locator(f'.tree-row[title="{CHAPTER}"]').click()
@@ -112,7 +112,7 @@ def edit_and_compile(page, url, data, initial, revised, artifacts):
     page.locator("#project-picker").click()
     page.locator("#project-list").get_by_role("button", name="源码对照稿").click()
     expect(page.locator("#project-name")).to_have_text("源码对照稿")
-    expect(page.locator("#pdf-page canvas")).to_be_visible(timeout=90000)
+    expect(page.get_by_role("img", name="PDF 第 1 页", exact=True)).to_be_visible(timeout=90000)
     page.locator(f'.tree-row[title="{CHAPTER}"]').click()
     expect(source).to_have_value(initial)
     source.fill(revised)

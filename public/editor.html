@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="/atelier-workbench.css">
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/shadow-editor.css">
+  <link rel="stylesheet" href="/tree-files.css">
   <script src="/vendor/ot/text-operation.js"></script>
   <script src="/vendor/ot/undo-manager.js"></script>
   <script type="module" src="/app.js"></script>
@@ -167,13 +168,13 @@
     </div>
     <section class="preview-pane" aria-label="PDF 预览">
       <div class="proof-heading"><h2><span data-icon="bookOpen"></span>PDF 校样</h2></div>
-      <div class="pdf-stage" id="pdf-stage">
-        <div id="empty-preview" class="empty-preview"><span class="paper-icon" data-icon="paper"></span><strong id="preview-message">等待编译</strong><span id="preview-hint">编译主文档后即可预览 PDF</span></div>
+      <div class="pdf-stage" id="pdf-stage" tabindex="0" role="region" aria-label="PDF 连续预览">
+        <div id="empty-preview" class="empty-preview"><span class="paper-icon" data-icon="paper"></span><strong id="preview-message">等待编译</strong><span id="preview-hint">编译当前文档后即可预览 PDF</span></div>
         <div id="pdf-page" hidden></div>
         <iframe id="pdf-fallback" title="PDF 文档预览" hidden></iframe>
       </div>
       <div class="preview-tools"><div class="build-tools">
-        <button id="compile" class="compile-button" title="编译主文档 (Ctrl / ⌘ + Enter)" disabled><span id="compile-icon" data-icon="press"></span><span id="compile-label">编译</span></button>
+        <button id="compile" class="compile-button" title="编译当前文档 (Ctrl / ⌘ + Enter)" disabled><span id="compile-icon" data-icon="press"></span><span id="compile-label">编译</span></button>
         <button id="log-toggle" class="icon-button" title="编译日志" aria-label="编译日志" aria-controls="log-drawer" aria-expanded="false"><span data-icon="terminal"></span></button>
         <a id="download" class="icon-button" title="下载 PDF" aria-label="下载 PDF" aria-disabled="true"><span data-icon="download"></span></a>
       </div>
@@ -202,6 +203,20 @@
     <details id="online-members" hidden><summary>在线成员</summary><ul></ul></details>
     <div class="cursor-info"><span id="cursor">行 1，列 1</span><span>UTF-8</span></div>
   </footer>
+  <div id="tree-file-menu" class="menu" role="menu" aria-label="文件操作" hidden>
+    <button type="button" role="menuitem" data-action="rename"><span data-icon="review"></span>重命名</button>
+    <button type="button" role="menuitem" data-action="download"><span data-icon="download"></span>下载</button>
+    <button type="button" role="menuitem" data-action="delete"><span data-icon="trash"></span>删除</button>
+  </div>
+  <dialog id="tree-file-dialog" aria-labelledby="tree-file-title" aria-describedby="tree-file-detail">
+    <form id="tree-file-form">
+      <div class="dialog-header"><h2 id="tree-file-title"></h2><button type="button" id="tree-file-close" class="icon-button" aria-label="关闭"><span data-icon="x"></span></button></div>
+      <p id="tree-file-detail"></p>
+      <div id="tree-file-field"><label for="tree-file-name">新文件名</label><input id="tree-file-name" autocomplete="off" maxlength="200"></div>
+      <p id="tree-file-error" class="error-text" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" id="tree-file-cancel" class="secondary-button">取消</button><button type="submit" id="tree-file-submit" class="primary-button"></button></div>
+    </form>
+  </dialog>
   <dialog id="share-dialog" aria-labelledby="share-title">
     <div class="dialog-header"><h2 id="share-title">邀请协作</h2><button id="share-close" type="button" class="icon-button" aria-label="关闭"><span data-icon="x"></span></button></div>
     <div id="share-members"></div>

@@ -159,11 +159,11 @@ export function createCollaboration({base, api, guest, me, findFile, onRemote, o
   }
   function schedule(doc, delay = 100) {
     clearTimeout(doc.timer);
-    if (stopped || revoked || doc.conflict || doc.file.composing) return;
+    if (stopped || revoked || doc.detached || doc.conflict || doc.file.composing) return;
     doc.timer = setTimeout(() => { void pump(doc).catch(() => {}); }, delay);
   }
   async function work(doc) {
-    while (!stopped && !revoked && !doc.conflict && !doc.file.composing) {
+    while (!stopped && !revoked && !doc.detached && !doc.conflict && !doc.file.composing) {
       const {file} = doc;
       const accessRevision = doc.accessRevision;
       let data;
@@ -186,13 +186,23 @@ export function createCollaboration({base, api, guest, me, findFile, onRemote, o
           data = await api(base + '/ops', 'POST', doc.pending.request);
         }
       } catch (error) {
-        if (stopped || revoked) return;
+        if (stopped || revoked || doc.detached) return;
         if (doc.accessRevision !== accessRevision) continue;
         if (guest && error.code === 'READ_ONLY') {
           setAccess(error.me || {...me, role:'viewer'});
           continue;
         }
-        if (guest && [401,403,404,410].includes(error.status)) { revoke(); throw error; }
+        if (error.status === 404) {
+          // The file can disappear while an operation or snapshot is in flight.
+          // Refresh the tree before deciding whether the invitation itself expired.
+          if (guest) {
+            try { await api(base); }
+            catch (probe) { if ([401,403,404,410].includes(probe.status)) { revoke(); throw probe; } }
+          }
+          doc.error = error.message; doc.pull = true;
+          onMetadata('files', {}); schedule(doc,2000); throw error;
+        }
+        if (guest && [401,403,410].includes(error.status)) { revoke(); throw error; }
         if (error.status === 409 && error.snapshot) {
           if (!file.composing) snapshot(doc, error.snapshot);
           else doc.pull = true;
@@ -204,7 +214,7 @@ export function createCollaboration({base, api, guest, me, findFile, onRemote, o
         }
         doc.error = error.message; throw error;
       }
-      if (stopped || revoked) return;
+      if (stopped || revoked || doc.detached) return;
       if (doc.accessRevision !== accessRevision) continue;
       if (file.composing) { doc.pull = true; break; }
       try { consume(doc, data); }
@@ -261,6 +271,12 @@ export function createCollaboration({base, api, guest, me, findFile, onRemote, o
   };
   return {
     id, watch, dirty, setAccess,
+    forget(file) {
+      const doc = docs.get(file.path);
+      if (!doc) return;
+      doc.detached = true; clearTimeout(doc.timer);
+      docs.delete(file.path);
+    },
     cursorVersion(file) {
       const doc = docs.get(file?.path);
       if (connection !== 'online' || !doc?.file.collabReady || doc.conflict || file.composing || doc.pending || doc.buffer) return null;
@@ -284,9 +300,10 @@ export function createCollaboration({base, api, guest, me, findFile, onRemote, o
       schedule(doc); changed();
     },
     compositionEnd(file) { const doc = docs.get(file.path); if (doc) schedule(doc,0); },
-    async flush() {
-      for (const doc of docs.values()) {
-        while (dirty(doc.file)) {
+    async flush(file) {
+      const queue = file ? [docs.get(file.path)].filter(Boolean) : docs.values();
+      for (const doc of queue) {
+        while (!doc.detached && dirty(doc.file)) {
           if (sourceReadOnly(me)) break;
           if (revoked) throw new Error('邀请已撤销，请下载本地草稿');
           if (doc.conflict) throw new Error('请先处理文件的本地草稿：' + doc.file.path);

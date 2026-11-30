@@ -49,15 +49,23 @@ export class CommentStore {
     catch (error) { if (error.code === 'ENOENT') return {files:[]}; throw error; }
     finally { await file?.close(); }
   }
-  async write(id, book, limit = stagedBudget) {
+  async write(id, book, limit = stagedBudget, dest = this.filename(id)) {
     const encoded = JSON.stringify(book);
     if (Buffer.byteLength(encoded) > limit) throw fail(413, limit === commentBudget ?
       '此项目的讨论已达到 8 MiB 上限。' : '评论锚点文件达到 16 MiB 上限。');
-    const dest = this.filename(id), temp = dest + '.' + randomUUID();
+    const temp = dest + '.' + randomUUID();
     try {
       await writeFile(temp, encoded, {flag:'wx'});
       await rename(temp, dest);
     } finally { await rm(temp, {force:true}); }
+  }
+  async stageRelocation(id, oldPath, newPath, destination) {
+    const book = await this.read(id);
+    if (!book.files?.some(doc => doc.path === oldPath || doc.path === newPath)) return;
+    const doc = book.files.find(item => item.path === oldPath);
+    book.files = book.files.filter(item => item.path !== oldPath && item.path !== newPath);
+    if (doc && newPath) book.files.push({...doc, path: newPath});
+    await this.write(id, book, stagedBudget, destination);
   }
   async prepareWrite(id, filename, before, after, operation) {
     if (before === after) return;

@@ -158,7 +158,7 @@ export function createComments({source, panel, toggle, getFile, getMember, getSe
           reply.value = replies.get(thread.id)?.body ?? '';
           reply.oninput = () => {
             const previous = replies.get(thread.id);
-            replies.set(thread.id,{id:previous?.id ?? requestId(),body:reply.value});
+            replies.set(thread.id,{id:previous?.id ?? requestId(),path,body:reply.value});
           };
           const send = button('reply','回复');
           send.onclick = () => {
@@ -261,7 +261,23 @@ export function createComments({source, panel, toggle, getFile, getMember, getSe
   source.addEventListener('select',capture);
   panel.hidden = true;
   const hasDraft = () => [...drafts.values(), ...replies.values()].some(item => item.body.trim().length > 0);
-  return {refresh,reload,hasDraft,close() {
+  function changeFile(from, to, recover) {
+    const d = drafts.get(from);
+    if (d) {
+      drafts.delete(from);
+      if (to) drafts.set(to,d);
+      else if (d.body.trim()) recover('评论',d.body);
+    }
+    for (const [id,reply] of replies) {
+      if (reply.path !== from) continue;
+      if (to) reply.path = to;
+      else {
+        if (reply.body.trim()) recover('评论回复',reply.body);
+        replies.delete(id);
+      }
+    }
+  }
+  return {refresh,reload,hasDraft,changeFile,close() {
     stopped = true; cancelAnimationFrame(frame);
     toggle.removeEventListener('click',togglePanel);
     source.removeEventListener('pointerup',capture); source.removeEventListener('keyup',capture); source.removeEventListener('select',capture);

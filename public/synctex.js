@@ -5,7 +5,10 @@ export function bindSyncTeX({preview, getProject, getFile, api, endpoint, saveAl
     const request = ++ticket, project = getProject(), file = getFile();
     const version = point?.version || preview.syncVersion();
     if (!project || !version) throw new Error('请先编译并打开内置 PDF 预览。');
-    const params = new URLSearchParams({v:version});
+    const proof = project.pdfUrl;
+    if (!proof) throw new Error('请先打开当前编译入口的 PDF。');
+    const params = new URL(proof,location.origin).searchParams;
+    params.set('v',version);
     const text = file?.content;
     if (forward) {
       if (typeof text !== 'string') throw new Error('请先选择要定位的源文件。');
@@ -17,9 +20,9 @@ export function bindSyncTeX({preview, getProject, getFile, api, endpoint, saveAl
       params.set('page',page); params.set('x',x); params.set('y',y);
     }
     await saveAll(project);
-    if (getProject() !== project || ticket !== request) return;
+    if (getProject() !== project || project.pdfUrl !== proof || ticket !== request) return;
     const result = await api(endpoint(project,'/synctex?') + params);
-    if (getProject() !== project || ticket !== request || version !== preview.syncVersion()) return;
+    if (getProject() !== project || project.pdfUrl !== proof || ticket !== request || version !== preview.syncVersion()) return;
     if (forward) {
       if (file !== getFile() || text !== file.content) return;
       showPdf(); await preview.showLocation(result);
