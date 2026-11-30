@@ -152,6 +152,45 @@ test('import, edit, upload, compile and export preserve a nested manuscript', { 
   assert.ok((await (await fetch(base)).json()).pdfUrl);
 });
 
+test('standalone uploads keep bytes, respect collisions and set an empty project’s first TeX entry', async t => {
+  const origin = await startStudio(t, async data => {
+    const project = path.join(data, 'projects', 'research-notes');
+    await mkdir(path.join(project, 'source'), {recursive:true});
+    await mkdir(path.join(project, 'output'));
+    await writeFile(path.join(project, 'project.json'), JSON.stringify({name:'Empty manuscript', main:null}));
+  });
+  const base = origin + '/api/projects/research-notes';
+  const upload = (path, body) => fetch(base + '/upload?' + new URLSearchParams({path}), {
+    method:'POST', headers:{'Content-Type':'application/octet-stream'}, body,
+  });
+  const main = '投稿/附录.tex', content = '\ufeff% TeX source\r\n';
+  const first = await upload(main, Buffer.from(content));
+  assert.equal(first.status, 201);
+  assert.deepEqual(await first.json(), {ok:true, path:main, main, content});
+  assert.equal((await upload(main, Buffer.from('replacement'))).status, 409);
+  assert.equal((await upload('../outside.tex', Buffer.from('escape'))).status, 400);
+  assert.equal((await upload('figures/broken.png', Buffer.from('broken'))).status, 422);
+
+  const legacy = Buffer.from([0xe9, 0x0d, 0x0a]);
+  const second = await upload('投稿/old.bib', legacy);
+  assert.equal(second.status, 201);
+  assert.deepEqual(await second.json(), {ok:true, path:'投稿/old.bib', main, kind:'asset'});
+  const dataset = Buffer.from([0, 2, 0xff, 0x0d, 0x0a]);
+  const contenders = await Promise.all([upload('投稿/data.bin', dataset), upload('投稿/data.bin', dataset)]);
+  assert.deepEqual(contenders.map(response => response.status).sort(), [201,409]);
+  const downloaded = await fetch(base + '/asset?' + new URLSearchParams({path:'投稿/data.bin', download:'1'}));
+  assert.match(downloaded.headers.get('Content-Disposition'), /^attachment;/);
+  assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()), dataset);
+  const project = await (await fetch(base)).json();
+  assert.equal(project.main, main);
+  assert.deepEqual(project.directories, ['投稿']);
+  const exported = unzipSync(new Uint8Array(await (await fetch(base + '/source.zip')).arrayBuffer()));
+  assert.deepEqual(Object.keys(exported).sort(), [main, '投稿/old.bib', '投稿/data.bin'].sort());
+  assert.deepEqual(Buffer.from(exported[main]), Buffer.from(content));
+  assert.deepEqual(Buffer.from(exported['投稿/old.bib']), legacy);
+  assert.deepEqual(Buffer.from(exported['投稿/data.bin']), dataset);
+});
+
 test('compiling a second entry preserves the first entry PDF, SyncTeX and project default', {timeout:120_000}, async t => {
   const origin = await startStudio(t);
   const extra = '附录/supplement.tex';

@@ -214,7 +214,7 @@ function renderStatus() {
   $('quick-compile').disabled = $('compile').disabled;
   $('project-picker').disabled = guestMode || transitioning || compiling;
   $('add-file').disabled = !project || transitioning || compiling;
-  $('upload-images').disabled = !project || transitioning || compiling;
+  $('upload-files').disabled = guestMode || project?.me?.role !== 'owner' || transitioning || compiling;
   $('choose-main').disabled = !project || transitioning || compiling;
   $('new-project').disabled = transitioning || compiling;
   $('import-project').disabled = transitioning || compiling;
@@ -724,7 +724,7 @@ async function openProject(id, {autoCompile = true} = {}) {
     showActive(false,data);
     renderTree(); renderOutline();
     await project.proofLookup;
-    shouldCompile = !guestMode && !project.pdfUrl && autoCompile && ['pdflatex', 'xelatex'].includes(project.engine) && !!project.proofTarget;
+    shouldCompile = !guestMode && !project.pdfUrl && !data.template && autoCompile && ['pdflatex', 'xelatex'].includes(project.engine) && !!project.proofTarget;
   } finally {
     transitioning = false; editor.lock(false); renderStatus();
   }
@@ -797,17 +797,29 @@ const transfers = createTransfers({
     await openProject(fresh.id, {autoCompile:false});
     setView('edit');
   },
-  async uploadImage(file, path) {
+  async uploadFile(file, path) {
+    const p = project;
     const query = new URLSearchParams({path});
-    const result = await api(endpoint(project,'/images?') + query, 'POST', file, file.type || 'application/octet-stream');
-    project.files.set(result.path, {path:result.path, kind:result.kind});
+    const result = await api(endpoint(p,'/upload?') + query, 'POST', file, 'application/octet-stream');
+    if (p !== project) return;
+    p.main ??= result.main;
+    if (!p.files.has(result.path)) {
+      p.files.set(result.path, isText(result)
+        ? {path:result.path, content:result.content, saved:result.content, readOnly:sourceReadOnly(p.me)}
+        : {path:result.path, kind:result.kind});
+      p.revision++;
+    }
     addParentDirectories(result.path);
     folds.delete('');
     let dir = directoryOf(result.path);
     while (dir) { folds.delete(dir + '/'); dir = directoryOf(dir); }
-    project.revision++;
   },
-  afterUpload() { renderTree(); renderStatus(); },
+  afterUpload() {
+    if (!active && selectFile(project.main || project.files.keys().next().value)) return;
+    $('main-tag').hidden = !active || active.path !== project.main;
+    syncProof(project);
+    renderTree(); renderOutline(); renderStatus();
+  },
 });
 function openMainDialog() {
   if (!project || compiling || transitioning) return;
@@ -998,7 +1010,7 @@ document.addEventListener('keydown', e => {
 });
 $('new-project').onclick = () => openDialog('project');
 $('import-project').onclick = () => { menu(false); transfers.open('import'); };
-$('upload-images').onclick = () => transfers.open('upload', selectedDir, project.directories);
+$('upload-files').onclick = () => transfers.open('upload', selectedDir, project.directories);
 $('choose-main').onclick = openMainDialog;
 $('main-form').onsubmit = submitMain;
 $('main-close').onclick = $('main-cancel').onclick = () => { if (!submitting) $('main-dialog').close(); };

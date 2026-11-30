@@ -183,9 +183,9 @@ def check_file_commands(page):
     expect(page.locator("#active-directory")).to_have_text("paper /")
 
     file_menu.click()
-    page.locator('[data-trigger="upload-images"]').click()
+    page.locator('[data-trigger="upload-files"]').click()
     page.locator("#upload-dir").fill("paper/figures")
-    page.locator("#image-files").set_input_files({
+    page.locator("#project-files").set_input_files({
         "name": "figure.pdf", "mimeType": "application/pdf", "buffer": pdf.body()
     })
     page.locator("#transfer-submit").click()
@@ -195,6 +195,47 @@ def check_file_commands(page):
     expect(page.locator("#asset-reference")).to_have_value(r"\includegraphics{figures/figure.pdf}")
     expect(page.locator('[data-editor-command="bold"]')).to_be_disabled()
     expect(page.locator("#review-open")).to_be_disabled()
+
+    upload = page.get_by_role("button", name="上传文件", exact=True)
+    upload.click()
+    expect(page.locator("#upload-dir")).to_have_value("paper/figures")
+    page.locator("#upload-dir").fill("paper/appendices")
+    manuscript = "\\documentclass{article}\n\\begin{document}\nUploaded manuscript.\n\\end{document}\n"
+    pick = page.locator("#project-files")
+    pick.set_input_files({"name": "supplement.tex", "mimeType": "application/x-tex", "buffer": manuscript.encode()})
+    expect(page.locator("#upload-list .upload-path")).to_have_text("paper/appendices/supplement.tex")
+    page.locator("#transfer-submit").click()
+    expect(page.locator("#upload-list .done")).to_have_text("已上传")
+    page.locator("#transfer-cancel").click()
+    page.locator('.tree-row[title="paper/appendices/supplement.tex"]').click()
+    source = page.locator("#source")
+    expect(source).to_be_editable()
+    expect(source).to_have_value(manuscript)
+    source.press("Control+Home")
+    page.keyboard.insert_text("% Edited in Quillmere\n")
+    with page.expect_response(lambda response: response.url.endswith("/compile") and response.request.method == "POST",
+                              timeout=90_000) as compiled:
+        source.press("Control+Enter")
+    result = compiled.value.json()
+    assert result["target"] == "paper/appendices/supplement.tex" and result["ok"], result
+    expect(page.locator("#compile")).to_be_enabled(timeout=90_000)
+
+    upload.click()
+    expect(page.locator("#upload-dir")).to_have_value("paper/appendices")
+    pick.set_input_files([
+        {"name": "supplement.tex", "mimeType": "application/x-tex", "buffer": b"do not overwrite"},
+        {"name": "refs.bib", "mimeType": "text/plain", "buffer": b"@book{example,title={Example}}"},
+        {"name": "custom.sty", "mimeType": "application/octet-stream", "buffer": b"% Project style\n"},
+    ])
+    page.locator("#transfer-submit").click()
+    expect(page.locator("#upload-list .done")).to_have_count(2)
+    expect(page.locator("#upload-list .failed")).to_contain_text("同名")
+    page.locator("#transfer-cancel").click()
+    expect(source).to_have_value("% Edited in Quillmere\n" + manuscript)
+    page.locator('.tree-row[title="paper/appendices/refs.bib"]').click()
+    expect(source).to_have_value("@book{example,title={Example}}")
+    page.locator('.tree-row[title="paper/appendices/custom.sty"]').click()
+    expect(source).to_have_value("% Project style\n")
 
 
 def main():
@@ -232,7 +273,7 @@ def main():
                         browser.close()
             finally:
                 service.terminate()
-    print("Passed: layouts, menus, mobile tabs, SyncTeX, format/undo, error jumps, ZIP import and figure upload.")
+    print("Passed: workspace layout, SyncTeX, ZIP import, and standalone TeX, BibTeX, style and PDF uploads.")
 
 
 if __name__ == "__main__":

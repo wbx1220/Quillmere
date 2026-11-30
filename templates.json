@@ -1,0 +1,1063 @@
+{
+  "updatedAt": "2026-11-30",
+  "templates": [
+    {
+      "id": "ieee-journal",
+      "title": "IEEE Transactions 期刊论文",
+      "publisher": "IEEE",
+      "kind": "journal",
+      "stage": "论文样稿",
+      "version": "IEEEtran 1.8b",
+      "aliases": [
+        "IEEEtran",
+        "IEEE Transactions",
+        "IEEE 期刊"
+      ],
+      "sourceUrl": "https://journals.ieeeauthorcenter.ieee.org/create-your-ieee-journal-article/authoring-tools-and-templates/",
+      "downloadUrl": "https://tug.ctan.org/macros/latex/contrib/IEEEtran.zip",
+      "format": "zip",
+      "main": "IEEEtran/bare_jrnl.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "e0cd4f5afbd42c8076092280e72b3e0a5111efe501d35de9f715cfb8da313cb4"
+    },
+    {
+      "id": "ieee-conference",
+      "title": "IEEE 会议论文",
+      "publisher": "IEEE",
+      "kind": "conference",
+      "stage": "论文样稿",
+      "version": "IEEEtran 1.8b",
+      "aliases": [
+        "IEEEtran",
+        "IEEE Conference Proceedings"
+      ],
+      "sourceUrl": "https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/authoring-tools-and-templates/",
+      "downloadUrl": "https://tug.ctan.org/macros/latex/contrib/IEEEtran.zip",
+      "format": "zip",
+      "main": "IEEEtran/bare_conf.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "e0cd4f5afbd42c8076092280e72b3e0a5111efe501d35de9f715cfb8da313cb4"
+    },
+    {
+      "id": "ieee-compsoc-journal",
+      "title": "IEEE Computer Society 期刊论文",
+      "publisher": "IEEE",
+      "kind": "journal",
+      "stage": "论文样稿",
+      "version": "IEEEtran 1.8b",
+      "aliases": [
+        "IEEEtran",
+        "IEEE Computer Society",
+        "IEEE-CS",
+        "compsoc"
+      ],
+      "sourceUrl": "https://journals.ieeeauthorcenter.ieee.org/create-your-ieee-journal-article/authoring-tools-and-templates/",
+      "downloadUrl": "https://tug.ctan.org/macros/latex/contrib/IEEEtran.zip",
+      "format": "zip",
+      "main": "IEEEtran/bare_jrnl_compsoc.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "e0cd4f5afbd42c8076092280e72b3e0a5111efe501d35de9f715cfb8da313cb4"
+    },
+    {
+      "id": "ieee-compsoc-conference",
+      "title": "IEEE Computer Society 会议论文",
+      "publisher": "IEEE",
+      "kind": "conference",
+      "stage": "论文样稿",
+      "version": "IEEEtran 1.8b",
+      "aliases": [
+        "IEEEtran",
+        "IEEE Computer Society",
+        "IEEE-CS",
+        "compsoc"
+      ],
+      "sourceUrl": "https://conferences.ieeeauthorcenter.ieee.org/write-your-paper/authoring-tools-and-templates/",
+      "downloadUrl": "https://tug.ctan.org/macros/latex/contrib/IEEEtran.zip",
+      "format": "zip",
+      "main": "IEEEtran/bare_conf_compsoc.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "e0cd4f5afbd42c8076092280e72b3e0a5111efe501d35de9f715cfb8da313cb4"
+    },
+    {
+      "id": "ieee-comsoc-journal",
+      "title": "IEEE Communications Society 期刊论文",
+      "publisher": "IEEE",
+      "kind": "journal",
+      "stage": "论文样稿",
+      "version": "IEEEtran 1.8b",
+      "aliases": [
+        "IEEEtran",
+        "IEEE Communications Society",
+        "ComSoc",
+        "comsoc"
+      ],
+      "sourceUrl": "https://journals.ieeeauthorcenter.ieee.org/create-your-ieee-journal-article/authoring-tools-and-templates/",
+      "downloadUrl": "https://tug.ctan.org/macros/latex/contrib/IEEEtran.zip",
+      "format": "zip",
+      "main": "IEEEtran/bare_jrnl_comsoc.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "e0cd4f5afbd42c8076092280e72b3e0a5111efe501d35de9f715cfb8da313cb4"
+    },
+    {
+      "id": "ieee-transmag",
+      "title": "IEEE Transactions on Magnetics",
+      "publisher": "IEEE",
+      "kind": "journal",
+      "stage": "论文样稿",
+      "version": "IEEEtran 1.8b",
+      "aliases": [
+        "IEEEtran",
+        "IEEE Transactions on Magnetics",
+        "TMAG",
+        "TransMag",
+        "磁学汇刊"
+      ],
+      "sourceUrl": "https://journals.ieeeauthorcenter.ieee.org/create-your-ieee-journal-article/authoring-tools-and-templates/",
+      "downloadUrl": "https://tug.ctan.org/macros/latex/contrib/IEEEtran.zip",
+      "format": "zip",
+      "main": "IEEEtran/bare_jrnl_transmag.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "e0cd4f5afbd42c8076092280e72b3e0a5111efe501d35de9f715cfb8da313cb4"
+    },
+    {
+      "id": "elsevier-num",
+      "title": "Elsevier 期刊 · 数字引用",
+      "publisher": "Elsevier",
+      "kind": "journal",
+      "stage": "论文样稿",
+      "version": "elsarticle 3.5",
+      "aliases": [
+        "Elsevier",
+        "爱思唯尔",
+        "elsarticle",
+        "num"
+      ],
+      "sourceUrl": "https://ctan.org/pkg/elsarticle",
+      "downloadUrl": "https://tug.ctan.org/macros/latex/contrib/elsarticle.zip",
+      "format": "zip",
+      "main": "elsarticle/elsarticle-template-num.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "f25a3e1b006e0f86abb091a02f3afa7c6d60491665c7aa89f70cc5609e14d9dc"
+    },
+    {
+      "id": "elsevier-harv",
+      "title": "Elsevier 期刊 · 作者–年份引用",
+      "publisher": "Elsevier",
+      "kind": "journal",
+      "stage": "论文样稿",
+      "version": "elsarticle 3.5",
+      "aliases": [
+        "Elsevier",
+        "爱思唯尔",
+        "elsarticle",
+        "harv"
+      ],
+      "sourceUrl": "https://ctan.org/pkg/elsarticle",
+      "downloadUrl": "https://tug.ctan.org/macros/latex/contrib/elsarticle.zip",
+      "format": "zip",
+      "main": "elsarticle/elsarticle-template-harv.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "f25a3e1b006e0f86abb091a02f3afa7c6d60491665c7aa89f70cc5609e14d9dc"
+    },
+    {
+      "id": "elsevier-num-names",
+      "title": "Elsevier 期刊 · 数字标号与作者姓名引用",
+      "publisher": "Elsevier",
+      "kind": "journal",
+      "stage": "论文样稿",
+      "version": "elsarticle 3.5",
+      "aliases": [
+        "Elsevier",
+        "爱思唯尔",
+        "elsarticle",
+        "num-names"
+      ],
+      "sourceUrl": "https://ctan.org/pkg/elsarticle",
+      "downloadUrl": "https://tug.ctan.org/macros/latex/contrib/elsarticle.zip",
+      "format": "zip",
+      "main": "elsarticle/elsarticle-template-num-names.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "f25a3e1b006e0f86abb091a02f3afa7c6d60491665c7aa89f70cc5609e14d9dc"
+    },
+    {
+      "id": "springer-nature-journal",
+      "title": "Springer Nature 期刊论文",
+      "publisher": "Springer Nature",
+      "kind": "journal",
+      "stage": "投稿样稿",
+      "version": "2024-12",
+      "aliases": [
+        "Springer",
+        "Nature Portfolio",
+        "BMC",
+        "施普林格·自然",
+        "sn-jnl"
+      ],
+      "sourceUrl": "https://www.springernature.com/gp/authors/campaigns/latex-author-support",
+      "downloadUrl": "https://cms-resources.apps.public.k8s.springernature.io/springer-cms/rest/v1/content/18782940/data/v12",
+      "format": "zip",
+      "main": "sn-article-template/sn-article.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "812e76dcaa9c28dc1bff1fb6065d51729b67d4ea140552a05088317414a3ecae"
+    },
+    {
+      "id": "springer-lncs",
+      "title": "Springer 计算机科学会议论文集（LNCS）",
+      "publisher": "Springer Nature",
+      "kind": "conference",
+      "stage": "论文集样稿",
+      "aliases": [
+        "LNCS",
+        "LNAI",
+        "LNBI",
+        "LNBIP",
+        "CCIS",
+        "LNICST",
+        "IFIP AICT",
+        "Lecture Notes in Computer Science"
+      ],
+      "sourceUrl": "https://link.springer.com/series/558/information-for-authors-and-editors",
+      "downloadUrl": "https://cms-resources.apps.public.k8s.springernature.io/springer-cms/rest/v1/content/27851904/data/LaTeX2e%20Proceedings%20Template%20ZIP",
+      "format": "zip",
+      "main": "samplepaper.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "257cf011a34a85f569910c5f0cd14d3e308378a83413612919999177e17a3499"
+    },
+    {
+      "id": "mdpi-acs",
+      "title": "MDPI 期刊 · ACS 引用格式",
+      "publisher": "MDPI",
+      "kind": "journal",
+      "stage": "投稿样稿",
+      "version": "2026-11-12",
+      "aliases": [
+        "MDPI",
+        "MDPI Journals",
+        "ACS",
+        "mdpi.cls"
+      ],
+      "sourceUrl": "https://www.mdpi.com/authors/latex",
+      "downloadUrl": "https://mdpi-res.com/data/MDPI_template_ACS.zip?v=20260911",
+      "format": "zip",
+      "main": "template.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "f6d5ae546a3d246bd73ee1dbaefc60a8b7398496ef7cfc8e10b7cc83d26067b7"
+    },
+    {
+      "id": "mdpi-apa",
+      "title": "MDPI 期刊 · APA 引用格式",
+      "publisher": "MDPI",
+      "kind": "journal",
+      "stage": "投稿样稿",
+      "version": "2026-11-12",
+      "aliases": [
+        "MDPI",
+        "MDPI Journals",
+        "APA",
+        "mdpi.cls"
+      ],
+      "sourceUrl": "https://www.mdpi.com/authors/latex",
+      "downloadUrl": "https://mdpi-res.com/data/MDPI_template_APA.zip?v=20260911",
+      "format": "zip",
+      "main": "template.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "138687fa83fef289b732c997b65024aaee062c390d9e1d95da7ca4a455c8028a"
+    },
+    {
+      "id": "mdpi-chicago",
+      "title": "MDPI 期刊 · Chicago 引用格式",
+      "publisher": "MDPI",
+      "kind": "journal",
+      "stage": "投稿样稿",
+      "version": "2026-11-12",
+      "aliases": [
+        "MDPI",
+        "MDPI Journals",
+        "Chicago",
+        "mdpi.cls"
+      ],
+      "sourceUrl": "https://www.mdpi.com/authors/latex",
+      "downloadUrl": "https://mdpi-res.com/data/MDPI_template_Chicago.zip?v=20260911",
+      "format": "zip",
+      "main": "template.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "c00ab602e58f13372aa181673918ecdb5f50f188f75c08d6ce7fa4ec5940d0cd"
+    },
+    {
+      "id": "aps-revtex",
+      "title": "APS Physical Review 系列（REVTeX）",
+      "publisher": "American Physical Society",
+      "kind": "journal",
+      "stage": "投稿模板",
+      "version": "REVTeX 4.2f",
+      "aliases": [
+        "APS",
+        "REVTeX",
+        "Physical Review",
+        "物理评论"
+      ],
+      "sourceUrl": "https://journals.aps.org/revtex",
+      "downloadUrl": "https://cdn.journals.aps.org/test/345f0cd4-cab7-4271-9a46-7331fb57618a/revtex-tds-2023-05-30.zip",
+      "format": "zip",
+      "main": "revtex-tds/doc/latex/revtex/sample/aps/apstemplate.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "2e749b136da5a551acb2d150dc186182cd5ee28d98570acff017f604f398bfc9"
+    },
+    {
+      "id": "aip-revtex",
+      "title": "AIP 期刊通用模板（REVTeX）",
+      "publisher": "AIP Publishing",
+      "kind": "journal",
+      "stage": "投稿模板",
+      "version": "REVTeX 4.2f",
+      "aliases": [
+        "AIP",
+        "American Institute of Physics",
+        "REVTeX"
+      ],
+      "sourceUrl": "https://journals.aps.org/revtex",
+      "downloadUrl": "https://cdn.journals.aps.org/test/345f0cd4-cab7-4271-9a46-7331fb57618a/revtex-tds-2023-05-30.zip",
+      "format": "zip",
+      "main": "revtex-tds/doc/latex/revtex/sample/aip/aiptemplate.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "2e749b136da5a551acb2d150dc186182cd5ee28d98570acff017f604f398bfc9"
+    },
+    {
+      "id": "jmlr",
+      "title": "Journal of Machine Learning Research",
+      "publisher": "JMLR",
+      "kind": "journal",
+      "stage": "论文样稿",
+      "aliases": [
+        "JMLR",
+        "机器学习研究期刊"
+      ],
+      "sourceUrl": "https://www.jmlr.org/format/format.html",
+      "downloadUrl": "https://codeload.github.com/JmlrOrg/jmlr-style-file/zip/refs/heads/master",
+      "format": "zip",
+      "main": "jmlr-style-file-master/sample.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "tmlr",
+      "title": "Transactions on Machine Learning Research",
+      "publisher": "JMLR",
+      "kind": "journal",
+      "stage": "投稿样稿",
+      "aliases": [
+        "TMLR",
+        "机器学习研究汇刊"
+      ],
+      "sourceUrl": "https://www.jmlr.org/tmlr/author-guide.html",
+      "downloadUrl": "https://codeload.github.com/JmlrOrg/tmlr-style-file/zip/refs/heads/main",
+      "format": "zip",
+      "main": "tmlr-style-file-main/main.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30"
+    },
+    {
+      "id": "icml-2024",
+      "title": "ICML 2024",
+      "publisher": "International Machine Learning Society",
+      "kind": "conference",
+      "year": 2024,
+      "stage": "投稿样稿",
+      "aliases": [
+        "ICML",
+        "International Conference on Machine Learning",
+        "国际机器学习会议"
+      ],
+      "sourceUrl": "https://icml.cc/Conferences/2024/AuthorInstructions",
+      "downloadUrl": "https://media.icml.cc/Conferences/ICML2024/Styles/icml2024.zip",
+      "format": "zip",
+      "main": "icml2024/example_paper.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "7969210731472bf6c7e817319dca7e9dcd343276f1f6e301314c31ef22608576"
+    },
+    {
+      "id": "icml-2025",
+      "title": "ICML 2025",
+      "publisher": "International Machine Learning Society",
+      "kind": "conference",
+      "year": 2025,
+      "stage": "投稿样稿",
+      "aliases": [
+        "ICML",
+        "International Conference on Machine Learning",
+        "国际机器学习会议"
+      ],
+      "sourceUrl": "https://icml.cc/Conferences/2025/AuthorInstructions",
+      "downloadUrl": "https://media.icml.cc/Conferences/ICML2025/Styles/icml2025.zip",
+      "format": "zip",
+      "main": "icml2025/example_paper.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "9fe6c79d886fb20bacdbdcf53c4370d6604f5546b5f8383ae39e9d2c219e65d2"
+    },
+    {
+      "id": "icml-2026",
+      "title": "ICML 2026",
+      "publisher": "International Machine Learning Society",
+      "kind": "conference",
+      "year": 2026,
+      "stage": "投稿样稿",
+      "aliases": [
+        "ICML",
+        "International Conference on Machine Learning",
+        "国际机器学习会议"
+      ],
+      "sourceUrl": "https://icml.cc/Conferences/2026/AuthorInstructions",
+      "downloadUrl": "https://media.icml.cc/Conferences/ICML2026/Styles/icml2026.zip",
+      "format": "zip",
+      "main": "example_paper.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "8b29290f5828e176debb57ea9cc00252502973d55ea561a2f18a7f0a326bfc6c"
+    },
+    {
+      "id": "iclr-2026",
+      "title": "ICLR 2026",
+      "publisher": "ICLR",
+      "kind": "conference",
+      "year": 2026,
+      "stage": "投稿样稿",
+      "aliases": [
+        "ICLR",
+        "International Conference on Learning Representations",
+        "国际学习表征会议"
+      ],
+      "sourceUrl": "https://iclr.cc/Conferences/2026/AuthorGuide",
+      "downloadUrl": "https://raw.githubusercontent.com/ICLR/Master-Template/master/iclr2026.zip",
+      "format": "zip",
+      "main": "iclr2026/iclr2026_conference.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "b6d63b29992e153f804bb6d170c57db156c011b5bedf96a9f31d58813b909acf"
+    },
+    {
+      "id": "iclr-2027",
+      "title": "ICLR 2027",
+      "publisher": "ICLR",
+      "kind": "conference",
+      "year": 2027,
+      "stage": "投稿样稿",
+      "aliases": [
+        "ICLR",
+        "International Conference on Learning Representations",
+        "国际学习表征会议"
+      ],
+      "sourceUrl": "https://iclr.cc/Conferences/2027/AuthorGuidelines",
+      "downloadUrl": "https://media.iclr.cc/Conferences/ICLR2027/iclr-2027-style-files.zip",
+      "format": "zip",
+      "main": "iclr2027/iclr2027_conference.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "0d940dfa9398ae99a18f24a85a8a683f367204b6af6d17d2899e60a67102529e"
+    },
+    {
+      "id": "neurips-2025",
+      "title": "NeurIPS 2025 主赛道",
+      "publisher": "NeurIPS",
+      "kind": "conference",
+      "year": 2025,
+      "stage": "主赛道投稿样稿",
+      "aliases": [
+        "NeurIPS",
+        "NIPS",
+        "Neural Information Processing Systems",
+        "神经信息处理系统大会"
+      ],
+      "sourceUrl": "https://neurips.cc/Conferences/2025/CallForPapers",
+      "downloadUrl": "https://media.neurips.cc/Conferences/NeurIPS2025/Styles.zip",
+      "format": "zip",
+      "main": "Styles/neurips_2025.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "72032130232955b785cd622b7c52d893e3166f30a90e1e6279d0a28e8373beef"
+    },
+    {
+      "id": "neurips-2026",
+      "title": "NeurIPS 2026 主赛道",
+      "publisher": "NeurIPS",
+      "kind": "conference",
+      "year": 2026,
+      "stage": "主赛道投稿样稿",
+      "aliases": [
+        "NeurIPS",
+        "NIPS",
+        "Neural Information Processing Systems",
+        "神经信息处理系统大会"
+      ],
+      "sourceUrl": "https://neurips.cc/Conferences/2026/CallForPapers",
+      "downloadUrl": "https://media.neurips.cc/Conferences/NeurIPS2026/Formatting_Instructions_For_NeurIPS_2026.zip",
+      "format": "zip",
+      "main": "neurips_2026.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "82473931e3ef710fcd3f4a8cd4119b9de32e56825f90f9e5a6d55f2d01b817d9"
+    },
+    {
+      "id": "cvpr-2026",
+      "title": "CVPR 2026",
+      "publisher": "IEEE/CVF",
+      "kind": "conference",
+      "year": 2026,
+      "stage": "投稿样稿",
+      "aliases": [
+        "CVPR",
+        "Conference on Computer Vision and Pattern Recognition",
+        "计算机视觉与模式识别"
+      ],
+      "sourceUrl": "https://cvpr.thecvf.com/Conferences/2026/AuthorGuidelines",
+      "downloadUrl": "https://codeload.github.com/cvpr-org/author-kit/zip/refs/tags/CVPR2026-v1%28latex%29",
+      "format": "zip",
+      "main": "author-kit-CVPR2026-v1-latex-/main.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "ef672bf4ad1c6801237b957d57b0087d4412e7dee01ad3b512abe82960c6466c"
+    },
+    {
+      "id": "cvpr-2026-rebuttal",
+      "title": "CVPR 2026 审稿回复",
+      "publisher": "IEEE/CVF",
+      "kind": "conference",
+      "year": 2026,
+      "stage": "审稿回复",
+      "aliases": [
+        "CVPR",
+        "rebuttal",
+        "答辩"
+      ],
+      "sourceUrl": "https://cvpr.thecvf.com/Conferences/2026/AuthorGuidelines",
+      "downloadUrl": "https://codeload.github.com/cvpr-org/author-kit/zip/refs/tags/CVPR2026-v1%28latex%29",
+      "format": "zip",
+      "main": "author-kit-CVPR2026-v1-latex-/rebuttal.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "ef672bf4ad1c6801237b957d57b0087d4412e7dee01ad3b512abe82960c6466c"
+    },
+    {
+      "id": "cvpr-2027",
+      "title": "CVPR 2027",
+      "publisher": "IEEE/CVF",
+      "kind": "conference",
+      "year": 2027,
+      "stage": "投稿样稿",
+      "aliases": [
+        "CVPR",
+        "Conference on Computer Vision and Pattern Recognition",
+        "计算机视觉与模式识别"
+      ],
+      "sourceUrl": "https://cvpr.thecvf.com/Conferences/2027/AuthorGuidelines",
+      "downloadUrl": "https://media.eventhosts.cc/Conferences/CVPR2027/author-kit-CVPR2027-v1-latex.zip",
+      "format": "zip",
+      "main": "main.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "da1ec5db9b73531ea82a87723e4aedb631083331fe655d1972279b48a7bdb2fe"
+    },
+    {
+      "id": "cvpr-2027-rebuttal",
+      "title": "CVPR 2027 审稿回复",
+      "publisher": "IEEE/CVF",
+      "kind": "conference",
+      "year": 2027,
+      "stage": "审稿回复",
+      "aliases": [
+        "CVPR",
+        "rebuttal",
+        "答辩"
+      ],
+      "sourceUrl": "https://cvpr.thecvf.com/Conferences/2027/AuthorGuidelines",
+      "downloadUrl": "https://media.eventhosts.cc/Conferences/CVPR2027/author-kit-CVPR2027-v1-latex.zip",
+      "format": "zip",
+      "main": "rebuttal.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "da1ec5db9b73531ea82a87723e4aedb631083331fe655d1972279b48a7bdb2fe"
+    },
+    {
+      "id": "iccv-2025",
+      "title": "ICCV 2025",
+      "publisher": "IEEE/CVF",
+      "kind": "conference",
+      "year": 2025,
+      "stage": "投稿样稿",
+      "aliases": [
+        "ICCV",
+        "International Conference on Computer Vision",
+        "国际计算机视觉会议"
+      ],
+      "sourceUrl": "https://iccv.thecvf.com/Conferences/2025/AuthorGuidelines",
+      "downloadUrl": "https://media.eventhosts.cc/Conferences/ICCV2025/ICCV2025-Author-Kit-Feb.zip",
+      "format": "zip",
+      "main": "ICCV2025-Author-Kit-Feb/main.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "22c1bee4cf64c2106b9afaecf18807be9f8350a60576bc4bf4ba14a50ca36d83"
+    },
+    {
+      "id": "iccv-2025-rebuttal",
+      "title": "ICCV 2025 审稿回复",
+      "publisher": "IEEE/CVF",
+      "kind": "conference",
+      "year": 2025,
+      "stage": "审稿回复",
+      "aliases": [
+        "ICCV",
+        "rebuttal",
+        "答辩"
+      ],
+      "sourceUrl": "https://iccv.thecvf.com/Conferences/2025/AuthorGuidelines",
+      "downloadUrl": "https://media.eventhosts.cc/Conferences/ICCV2025/ICCV2025-Author-Kit-Feb.zip",
+      "format": "zip",
+      "main": "ICCV2025-Author-Kit-Feb/rebuttal.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "22c1bee4cf64c2106b9afaecf18807be9f8350a60576bc4bf4ba14a50ca36d83"
+    },
+    {
+      "id": "wacv-2026",
+      "title": "WACV 2026",
+      "publisher": "IEEE/CVF",
+      "kind": "conference",
+      "year": 2026,
+      "stage": "投稿样稿",
+      "aliases": [
+        "WACV",
+        "Winter Conference on Applications of Computer Vision",
+        "计算机视觉应用冬季会议"
+      ],
+      "sourceUrl": "https://wacv.thecvf.com/Conferences/2026/AuthorReviewerGuides",
+      "downloadUrl": "https://media.eventhosts.cc/Conferences/WACV2026/wacv-2026-author-kit-template.zip",
+      "format": "zip",
+      "main": "wacv-2026-author-kit-template/main.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "faf39dfa7e3421761c5af5ce475d4f065c99a10e8f66cacf47d6d60741c839ff"
+    },
+    {
+      "id": "wacv-2026-rebuttal",
+      "title": "WACV 2026 审稿回复",
+      "publisher": "IEEE/CVF",
+      "kind": "conference",
+      "year": 2026,
+      "stage": "审稿回复",
+      "aliases": [
+        "WACV",
+        "rebuttal",
+        "答辩"
+      ],
+      "sourceUrl": "https://wacv.thecvf.com/Conferences/2026/AuthorReviewerGuides",
+      "downloadUrl": "https://media.eventhosts.cc/Conferences/WACV2026/wacv-2026-author-kit-template.zip",
+      "format": "zip",
+      "main": "wacv-2026-author-kit-template/rebuttal.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "faf39dfa7e3421761c5af5ce475d4f065c99a10e8f66cacf47d6d60741c839ff"
+    },
+    {
+      "id": "eccv-2026",
+      "title": "ECCV 2026",
+      "publisher": "European Computer Vision Association",
+      "kind": "conference",
+      "year": 2026,
+      "stage": "投稿样稿",
+      "aliases": [
+        "ECCV",
+        "European Conference on Computer Vision",
+        "欧洲计算机视觉会议"
+      ],
+      "sourceUrl": "https://eccv.ecva.net/Conferences/2026/SubmissionPolicies",
+      "downloadUrl": "https://codeload.github.com/paolo-favaro/paper-template/zip/refs/tags/Latest",
+      "format": "zip",
+      "main": "paper-template-Latest/main.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "8ed161c418f690cc4f48f7c9f57f78b630c2d615d74ebfb3bff37699bd6e4fa1"
+    },
+    {
+      "id": "aaai-2027-submission",
+      "title": "AAAI 2027 · 匿名投稿",
+      "publisher": "AAAI",
+      "kind": "conference",
+      "year": 2027,
+      "stage": "匿名投稿",
+      "aliases": [
+        "AAAI",
+        "Association for the Advancement of Artificial Intelligence",
+        "人工智能促进协会"
+      ],
+      "sourceUrl": "https://aaai.org/conference/aaai/aaai-27/submission-instructions/",
+      "downloadUrl": "https://aaai.org/wp-content/uploads/2026/10/AuthorKit27.zip",
+      "format": "zip",
+      "main": "AuthorKit27/AnonymousSubmission2027.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "9406a545d5d213757245eb37118fe652b2fccf64f555aff28b49ebe2a780c960"
+    },
+    {
+      "id": "aaai-2027-camera-ready",
+      "title": "AAAI 2027 · 终稿",
+      "publisher": "AAAI",
+      "kind": "conference",
+      "year": 2027,
+      "stage": "终稿",
+      "aliases": [
+        "AAAI",
+        "Association for the Advancement of Artificial Intelligence",
+        "人工智能促进协会"
+      ],
+      "sourceUrl": "https://aaai.org/conference/aaai/aaai-27/submission-instructions/",
+      "downloadUrl": "https://aaai.org/wp-content/uploads/2026/10/AuthorKit27.zip",
+      "format": "zip",
+      "main": "AuthorKit27/CameraReady2027.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "9406a545d5d213757245eb37118fe652b2fccf64f555aff28b49ebe2a780c960"
+    },
+    {
+      "id": "aaai-2027-checklist",
+      "title": "AAAI 2027 · 可复现性清单",
+      "publisher": "AAAI",
+      "kind": "conference",
+      "year": 2027,
+      "stage": "可复现性清单",
+      "aliases": [
+        "AAAI",
+        "Association for the Advancement of Artificial Intelligence",
+        "人工智能促进协会"
+      ],
+      "sourceUrl": "https://aaai.org/conference/aaai/aaai-27/submission-instructions/",
+      "downloadUrl": "https://aaai.org/wp-content/uploads/2026/10/AuthorKit27.zip",
+      "format": "zip",
+      "main": "AuthorKit27/ReproducibilityChecklist.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "9406a545d5d213757245eb37118fe652b2fccf64f555aff28b49ebe2a780c960"
+    },
+    {
+      "id": "ijcai-2027",
+      "title": "IJCAI 2027",
+      "publisher": "IJCAI",
+      "kind": "conference",
+      "year": 2027,
+      "stage": "格式样稿",
+      "aliases": [
+        "IJCAI",
+        "International Joint Conference on Artificial Intelligence",
+        "国际人工智能联合会议"
+      ],
+      "sourceUrl": "https://ijcai.org/authors_kit/",
+      "downloadUrl": "https://ijcai.org/sites/default/files/Guidelines/FormattingGuidelines-IJCAI-27.zip",
+      "format": "zip",
+      "main": "ijcai27.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "1f829e86070353eb72220864632c4e6c5a6dd160c35380e68de14a242078b663"
+    },
+    {
+      "id": "aistats-2026",
+      "title": "AISTATS 2026",
+      "publisher": "AISTATS",
+      "kind": "conference",
+      "year": 2026,
+      "stage": "投稿样稿",
+      "aliases": [
+        "AISTATS",
+        "Artificial Intelligence and Statistics",
+        "人工智能与统计会议"
+      ],
+      "sourceUrl": "https://virtual.aistats.org/Conferences/2026/CallForPapers",
+      "downloadUrl": "https://aistats.org/aistats2026/AISTATS2026PaperPack.zip",
+      "format": "zip",
+      "main": "AISTATS2026PaperPack/sample_paper.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "7eb3c52735e16446e4b9f59de579599d7ca5714ca0412e0def1c32003882565c"
+    },
+    {
+      "id": "aistats-2027",
+      "title": "AISTATS 2027",
+      "publisher": "AISTATS",
+      "kind": "conference",
+      "year": 2027,
+      "stage": "投稿样稿",
+      "aliases": [
+        "AISTATS",
+        "Artificial Intelligence and Statistics",
+        "人工智能与统计会议"
+      ],
+      "sourceUrl": "https://virtual.aistats.org/Conferences/2027/CallForPapers",
+      "downloadUrl": "https://aistats.org/aistats2027/AISTATS2027PaperPack.zip",
+      "format": "zip",
+      "main": "AISTATS2027PaperPack/sample_paper.tex",
+      "engine": "pdflatex",
+      "checkedAt": "2026-11-30",
+      "sha256": "aac31ecf2e41f5a2b7f21d00094bfc2fc1207c34d9f955e991b66f3dc98fdb9b"
+    },
+    {
+      "id": "acl-proceedings",
+      "title": "ACL 会议论文 · pdfLaTeX",
+      "aliases": [
+        "Association for Computational Linguistics",
+        "计算语言学协会",
+        "*ACL",
+        "计算语言学",
+        "acl_latex"
+      ],
+      "publisher": "ACL",
+      "kind": "conference",
+      "stage": "官方论文样稿",
+      "sourceUrl": "https://github.com/acl-org/acl-style-files",
+      "downloadUrl": "https://codeload.github.com/acl-org/acl-style-files/zip/refs/heads/master",
+      "main": "acl-style-files-master/acl_latex.tex",
+      "checkedAt": "2026-11-30",
+      "format": "zip",
+      "engine": "pdflatex"
+    },
+    {
+      "id": "siam-journals",
+      "title": "SIAM 期刊 · 标准论文",
+      "aliases": [
+        "SIAM Standard",
+        "siamart",
+        "Society for Industrial and Applied Mathematics",
+        "工业与应用数学学会"
+      ],
+      "publisher": "SIAM",
+      "kind": "journal",
+      "stage": "期刊论文",
+      "version": "251216",
+      "sourceUrl": "https://epubs.siam.org/journal-authors#siam-macros",
+      "downloadUrl": "https://epubs.siam.org/pb-assets/macros/standard/siamart_251216.zip",
+      "main": "ex_article.tex",
+      "sha256": "b0caa37505e7de560ce7c59f9644baec9283f61b6b445fa44bd09e4f0bfaca6a",
+      "checkedAt": "2026-11-30",
+      "format": "zip",
+      "engine": "pdflatex"
+    },
+    {
+      "id": "siam-journals-supplement",
+      "title": "SIAM 期刊 · 标准补充材料",
+      "aliases": [
+        "SIAM Standard",
+        "siamart",
+        "Supplement"
+      ],
+      "publisher": "SIAM",
+      "kind": "journal",
+      "stage": "补充材料",
+      "version": "251216",
+      "sourceUrl": "https://epubs.siam.org/journal-authors#siam-macros",
+      "downloadUrl": "https://epubs.siam.org/pb-assets/macros/standard/siamart_251216.zip",
+      "main": "ex_supplement.tex",
+      "sha256": "b0caa37505e7de560ce7c59f9644baec9283f61b6b445fa44bd09e4f0bfaca6a",
+      "checkedAt": "2026-11-30",
+      "format": "zip",
+      "engine": "pdflatex"
+    },
+    {
+      "id": "siam-online",
+      "title": "SIAM 在线期刊 · 多媒体论文",
+      "aliases": [
+        "SIAM Journal on Applied Dynamical Systems",
+        "SIADS",
+        "SIAM Journal on Applied Algebra and Geometry",
+        "SIAGA",
+        "SIAM Journal on Financial Mathematics",
+        "SIFIN",
+        "SIAM Journal on Imaging Sciences",
+        "SIIMS",
+        "SIAM/ASA Journal on Uncertainty Quantification",
+        "JUQ",
+        "SIAM Journal on Mathematics of Data Science",
+        "SIMODS",
+        "siamonline"
+      ],
+      "publisher": "SIAM",
+      "kind": "journal",
+      "stage": "在线期刊论文",
+      "version": "250211",
+      "sourceUrl": "https://epubs.siam.org/journal-authors#siam-macros",
+      "downloadUrl": "https://epubs.siam.org/pb-assets/macros/online/siamonline_250211.zip",
+      "main": "ex_article.tex",
+      "sha256": "2d74fc697977dbbd1283ec814eb57777be701c76a9325fbdf754ba9abf7a3e98",
+      "checkedAt": "2026-11-30",
+      "format": "zip",
+      "engine": "pdflatex"
+    },
+    {
+      "id": "siam-sials",
+      "title": "SIAM Journal of Life Sciences",
+      "aliases": [
+        "SIALS",
+        "siamsials",
+        "SIAM 生命科学期刊"
+      ],
+      "publisher": "SIAM",
+      "kind": "journal",
+      "stage": "期刊论文",
+      "version": "251208",
+      "sourceUrl": "https://epubs.siam.org/journal-authors#siam-macros",
+      "downloadUrl": "https://epubs.siam.org/pb-assets/macros/sials/siamsials_251208.zip",
+      "main": "ex_article.tex",
+      "sha256": "4b4a28267abb00437ca91be25805045d179251bc6f4251e4e1ef15d8a90a0773",
+      "checkedAt": "2026-11-30",
+      "format": "zip",
+      "engine": "pdflatex"
+    },
+    {
+      "id": "siam-siuro",
+      "title": "SIAM Undergraduate Research Online",
+      "aliases": [
+        "SIURO",
+        "SIAM 本科生研究期刊"
+      ],
+      "publisher": "SIAM",
+      "kind": "journal",
+      "stage": "期刊论文",
+      "version": "250211",
+      "sourceUrl": "https://epubs.siam.org/journal-authors#siam-macros",
+      "downloadUrl": "https://epubs.siam.org/pb-assets/macros/siuro/siamsiuro_250211.zip",
+      "main": "siuro_article.tex",
+      "sha256": "c0fa4d7b696798afa457a88cb494f4c3aa9900e5cc254b673cc8565e1d292d24",
+      "checkedAt": "2026-11-30",
+      "format": "zip",
+      "engine": "pdflatex"
+    },
+    {
+      "id": "plos-one",
+      "title": "PLOS ONE",
+      "aliases": [
+        "PLOS",
+        "Public Library of Science",
+        "Vancouver"
+      ],
+      "publisher": "PLOS",
+      "kind": "journal",
+      "stage": "期刊投稿",
+      "sourceUrl": "https://journals.plos.org/plosone/s/latex",
+      "downloadUrl": "https://journals.plos.org/plosone/s/file?id=1457%2FPLOS_latex_template.zip",
+      "redirectHosts": [
+        "plos-published-prod.storage.googleapis.com",
+        "storage.googleapis.com"
+      ],
+      "main": "plos_latex_template.tex",
+      "sha256": "ea3a8a0fdbac77f95de47639541b09ef1583e059ace6783367490af9fa0b9a60",
+      "checkedAt": "2026-11-30",
+      "format": "zip",
+      "engine": "pdflatex"
+    },
+    {
+      "id": "plos-biology",
+      "title": "PLOS Biology",
+      "aliases": [
+        "PLOS",
+        "Public Library of Science",
+        "Vancouver"
+      ],
+      "publisher": "PLOS",
+      "kind": "journal",
+      "stage": "期刊投稿",
+      "sourceUrl": "https://journals.plos.org/plosbiology/s/latex",
+      "downloadUrl": "https://journals.plos.org/plosone/s/file?id=1457%2FPLOS_latex_template.zip",
+      "redirectHosts": [
+        "plos-published-prod.storage.googleapis.com",
+        "storage.googleapis.com"
+      ],
+      "main": "plos_latex_template.tex",
+      "sha256": "ea3a8a0fdbac77f95de47639541b09ef1583e059ace6783367490af9fa0b9a60",
+      "checkedAt": "2026-11-30",
+      "format": "zip",
+      "engine": "pdflatex"
+    },
+    {
+      "id": "plos-comp-bio",
+      "title": "PLOS Computational Biology",
+      "aliases": [
+        "PLOS",
+        "Public Library of Science",
+        "Vancouver"
+      ],
+      "publisher": "PLOS",
+      "kind": "journal",
+      "stage": "期刊投稿",
+      "sourceUrl": "https://journals.plos.org/ploscompbiol/s/latex",
+      "downloadUrl": "https://journals.plos.org/plosone/s/file?id=1457%2FPLOS_latex_template.zip",
+      "redirectHosts": [
+        "plos-published-prod.storage.googleapis.com",
+        "storage.googleapis.com"
+      ],
+      "main": "plos_latex_template.tex",
+      "sha256": "ea3a8a0fdbac77f95de47639541b09ef1583e059ace6783367490af9fa0b9a60",
+      "checkedAt": "2026-11-30",
+      "format": "zip",
+      "engine": "pdflatex"
+    },
+    {
+      "id": "plos-medicine",
+      "title": "PLOS Medicine",
+      "aliases": [
+        "PLOS",
+        "Public Library of Science",
+        "Vancouver"
+      ],
+      "publisher": "PLOS",
+      "kind": "journal",
+      "stage": "期刊投稿",
+      "sourceUrl": "https://journals.plos.org/plosmedicine/s/latex",
+      "downloadUrl": "https://journals.plos.org/plosone/s/file?id=1457%2FPLOS_latex_template.zip",
+      "redirectHosts": [
+        "plos-published-prod.storage.googleapis.com",
+        "storage.googleapis.com"
+      ],
+      "main": "plos_latex_template.tex",
+      "sha256": "ea3a8a0fdbac77f95de47639541b09ef1583e059ace6783367490af9fa0b9a60",
+      "checkedAt": "2026-11-30",
+      "format": "zip",
+      "engine": "pdflatex"
+    },
+    {
+      "id": "plos-genetics",
+      "title": "PLOS Genetics",
+      "aliases": [
+        "PLOS",
+        "Public Library of Science",
+        "Vancouver"
+      ],
+      "publisher": "PLOS",
+      "kind": "journal",
+      "stage": "期刊投稿",
+      "sourceUrl": "https://journals.plos.org/plosgenetics/s/latex",
+      "downloadUrl": "https://journals.plos.org/plosone/s/file?id=1457%2FPLOS_latex_template.zip",
+      "redirectHosts": [
+        "plos-published-prod.storage.googleapis.com",
+        "storage.googleapis.com"
+      ],
+      "main": "plos_latex_template.tex",
+      "sha256": "ea3a8a0fdbac77f95de47639541b09ef1583e059ace6783367490af9fa0b9a60",
+      "checkedAt": "2026-11-30",
+      "format": "zip",
+      "engine": "pdflatex"
+    }
+  ]
+}

@@ -86,3 +86,21 @@ test('explicit selection overrides a magic comment and reports custom build rule
   assert.equal(result.engine, 'xelatex');
   assert.ok(result.warnings.some(warning => warning.includes('latexmkrc')));
 });
+
+test('reports a missing style as the primary build error with its source location', async t => {
+  const main = 'paper/manuscript.tex';
+  const result = await manuscript(t, {
+    [main]: String.raw`\documentclass{article}
+\usepackage{qm-test-missing-style}
+\begin{document}Text.\end{document}`,
+  }, 'pdflatex', main);
+
+  assert.equal(result.ok, false);
+  const [first] = result.errors;
+  assert.equal(first.file, main);
+  assert.ok([2, 3].includes(first.line), result.log);
+  assert.match(first.message, /缺少 LaTeX 依赖文件 qm-test-missing-style\.sty/);
+  assert.match(first.message, /安装包含该文件的宏包/);
+  if (result.engineVersion?.includes('MiKTeX')) assert.match(first.message, /MiKTeX Console/);
+  assert.match(result.log, /LaTeX Error:\s*File .*qm-test-missing-style\.sty/);
+});

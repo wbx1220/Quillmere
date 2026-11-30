@@ -14,10 +14,17 @@ import { querySyncTeX } from './synctex.mjs';
 import { ProjectSharing, changeMembership, readMembership } from './sharing.mjs';
 import { advanceCursors, updateCursor } from './presence.mjs';
 import { extractProjectZip, hasDocumentClass, isProjectPathComponent, mainCandidates, maxZipBytes } from './import-zip.mjs';
+import { createTemplateCatalog } from './template-catalog.mjs';
 
 const appDir = path.dirname(fileURLToPath(import.meta.url));
-const projectsDir = path.join(path.resolve(process.env.LATEX_STUDIO_DATA || path.join(appDir, 'data')), 'projects');
+const dataDir = path.resolve(process.env.LATEX_STUDIO_DATA || path.join(appDir, 'data'));
+const projectsDir = path.join(dataDir, 'projects');
 const templateDir = path.join(appDir, 'examples', 'paper');
+const catalogFile = path.join(dataDir, 'template-index.json');
+const templateCatalog = createTemplateCatalog({
+  bundledFile:path.join(appDir,'templates.json'), cacheFile:catalogFile,
+  cacheCatalog:catalog => writeJsonAtomic(catalogFile,catalog),
+});
 const defaultId = 'research-notes';
 const defaultMain = 'main.tex';
 const legacyEngine = 'xelatex';
@@ -25,6 +32,7 @@ const engines = new Set(['auto', 'pdflatex', 'xelatex', 'lualatex']);
 const projectStates = new Set(['active', 'archived', 'trashed']);
 const MiB = 1024 * 1024;
 const textLimit = 4 * MiB;
+const uploadLimit = 32 * MiB;
 const textExtensions = new Set(['.tex', '.bib', '.sty', '.cls', '.bst', '.def', '.cfg', '.txt', '.md', '.csv', '.tsv', '.clo', '.ltx', '.bbx', '.cbx', '.lbx', '.ist', '.tikz', '.pgf', '.bbl']);
 const imageTypes = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.pdf': 'application/pdf' };
 const editQueues = new Map();
@@ -141,8 +149,8 @@ async function projectRecord(id) {
 }
 
 async function metadata(id) {
-  const { name, main, engine } = await projectRecord(id);
-  return { id, name, main, engine };
+  const { name, main, engine, template } = await projectRecord(id);
+  return { id, name, main, engine, template };
 }
 
 async function projectSummary(id, stateFilter) {
@@ -166,26 +174,42 @@ function projectName(name) {
   return name.trim();
 }
 
-async function createProject(id, name, { zip, original } = {}) {
+async function createProject(id, name, { zip, original, selectedTemplate } = {}) {
   name = projectName(name);
   const staging = await mkdtemp(path.join(projectsDir, '.new-'));
   try {
     const source = path.join(staging, 'source');
     await mkdir(source);
     let main = original ? original.main : defaultMain;
-    if (zip) {
+    if (selectedTemplate) {
+      main = selectedTemplate.main;
+      const parts = projectPathParts(main);
+      if (selectedTemplate.format === 'zip') {
+        await extractProjectZip(selectedTemplate.bytes, source);
+        const filename = await existingFile(source, parts, true).catch(error => {
+          if (error.status !== 404) throw error;
+          throw problem(422, '模板包里的主文件已变更，请更新目录或查看官方来源。');
+        });
+        if (await editableText(filename) === null) throw problem(422, '模板主文件无法作为可编辑的 UTF-8 文本打开。');
+      } else {
+        const filename = path.join(source, ...parts);
+        await mkdir(path.dirname(filename), { recursive:true });
+        await writeFile(filename, selectedTemplate.bytes, { flag:'wx' });
+      }
+    } else if (zip) {
       ({ main } = await extractProjectZip(zip, source));
     } else {
       await copyTree(original ? locations(original.id).source : templateDir, source);
       if (!original && !(await infoAt(path.join(source, main)))?.isFile()) throw new Error('项目模板缺少 main.tex');
     }
     await mkdir(path.join(staging, 'output'));
-    const engine = original?.engine ?? (zip ? 'auto' : legacyEngine);
+    const engine = selectedTemplate?.engine ?? original?.engine ?? (zip ? 'auto' : legacyEngine);
+    const template = selectedTemplate?.template ?? original?.template;
     const meta = path.join(staging, 'project.json');
-    await writeFile(meta, JSON.stringify({ name, main, engine }) + '\n');
+    await writeFile(meta, JSON.stringify({ name, main, engine, template }) + '\n');
     const { mtime } = await lstat(meta);
     await rename(staging, locations(id).dir);
-    return { id, name, main, engine, state: 'active', updatedAt: mtime.toISOString() };
+    return { id, name, main, engine, template, state: 'active', updatedAt: mtime.toISOString() };
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
@@ -525,15 +549,22 @@ function validImage(bytes, type) {
   return /%PDF-\d\.\d/.test(bytes.toString('latin1', 0, 1024)) && bytes.includes(Buffer.from('%%EOF'), Math.max(0, bytes.length - 2048));
 }
 
-async function saveImage(id, filename, req) {
+async function saveUpload(id, filename, req, imagesOnly) {
   projectPathParts(filename);
   const type = imageTypes[path.extname(filename).toLowerCase()];
-  if (!type) throw problem(415, '可上传 PNG、JPEG 或 PDF 插图。');
-  requireType(req, [type, 'application/octet-stream']);
-  const content = await readBody(req, 32 * MiB);
-  if (!validImage(content, type)) throw problem(422, '图片内容与扩展名不符，或文件不完整。');
-  await serialized(editQueues, id, () => storeSourceFile(id, filename, content, true));
-  return { ok: true, path: filename, kind: assetKind(filename) };
+  if (imagesOnly && !type) throw problem(415, '可上传 PNG、JPEG 或 PDF 插图。');
+  requireType(req, imagesOnly ? [type, 'application/octet-stream'] : ['application/octet-stream']);
+  const content = await readBody(req, uploadLimit);
+  if (type && !validImage(content, type)) throw problem(422, '图片内容与扩展名不符，或文件不完整。');
+  return serialized(editQueues, id, async () => {
+    await storeSourceFile(id, filename, content, true);
+    const result = imagesOnly ? { path: filename, kind: assetKind(filename) } : {
+      ...await listedFile(locations(id).source, filename),
+      main: (await metadata(id)).main,
+    };
+    sharing.publish(id, 'files', { path: filename });
+    return { ok: true, ...result };
+  });
 }
 
 async function compile(id, target) {
@@ -722,6 +753,10 @@ async function handleRequest(req, res, guestListener) {
       if (action === 'ops') requireWriter();
       route = '/api/projects/' + shared[1] + (action ? '/' + action : '');
     }
+    if (route === '/api/templates') {
+      if (req.method !== 'GET') throw problem(405, '不支持此方法。');
+      return json(res, 200, await templateCatalog.list({refreshNow:url.searchParams.get('refresh') === '1'}));
+    }
     if (route === '/api/projects/import') {
       if (req.method !== 'POST') throw problem(405, '不支持此方法。');
       requireType(req, ['application/zip', 'application/x-zip-compressed', 'application/octet-stream']);
@@ -729,7 +764,16 @@ async function handleRequest(req, res, guestListener) {
       return json(res, 201, await createProject(randomUUID(), url.searchParams.get('name'), { zip: archive }));
     }
     if (route === '/api/projects') {
-      if (req.method === 'POST') return json(res, 201, await createProject(randomUUID(), (await readJson(req)).name));
+      if (req.method === 'POST') {
+        const {name, templateId} = await readJson(req);
+        const title = projectName(name);
+        if (templateId === undefined) return json(res, 201, await createProject(randomUUID(), title));
+        if (typeof templateId !== 'string' || !/^[a-z0-9][a-z0-9-]{0,99}$/.test(templateId)) {
+          throw problem(400, '模板标识无效。');
+        }
+        const selectedTemplate = await templateCatalog.download(templateId);
+        return json(res, 201, await createProject(randomUUID(), title, {selectedTemplate}));
+      }
       if (req.method !== 'GET') throw problem(405, '不支持此方法。');
       const state = url.searchParams.get('state') ?? 'active';
       if (!projectStates.has(state)) throw problem(400, '项目分类无效。');
@@ -745,7 +789,7 @@ async function handleRequest(req, res, guestListener) {
       return json(res, 200, { projects, defaultId });
     }
     if (route.startsWith('/api/')) {
-      const match = /^\/api\/projects\/([^/]+)(?:\/(copy|files|compile|pdf|source\.zip|main|images|asset|share|members|events|cursor|document|ops|comments|reviews|synctex))?$/.exec(route);
+      const match = /^\/api\/projects\/([^/]+)(?:\/(copy|files|compile|pdf|source\.zip|main|images|upload|asset|share|members|events|cursor|document|ops|comments|reviews|synctex))?$/.exec(route);
       if (!match) throw problem(404, '接口不存在。');
       const [, id, action] = match;
       const p = locations(id);
@@ -841,10 +885,8 @@ async function handleRequest(req, res, guestListener) {
         sharing.publish(id, 'files', {});
         return json(res, 200, result);
       }
-      if (action === 'images' && req.method === 'POST') {
-        const result = await saveImage(id, url.searchParams.get('path'), req);
-        sharing.publish(id, 'files', { path: result.path });
-        return json(res, 201, result);
+      if ((action === 'upload' || action === 'images') && req.method === 'POST') {
+        return json(res, 201, await saveUpload(id, url.searchParams.get('path'), req, action === 'images'));
       }
       if (action === 'asset' && ['GET', 'HEAD'].includes(req.method)) {
         return await serveAsset(req, res, id, url.searchParams.get('path'), url.searchParams.get('download') === '1');

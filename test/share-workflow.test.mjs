@@ -55,6 +55,10 @@ test('invited editors merge and retry on a project-scoped listener, then lose ac
   assert.equal((await success(guest)).id, id);
   assert.equal((await request(invite.origin + '/api/projects')).status, 403);
   assert.equal((await request(guest + '/compile', 'POST', {})).status, 403);
+  const guestUpload = await fetch(guest + '/upload?path=guest.tex', {
+    method:'POST', headers:{'Content-Type':'application/octet-stream'}, body:'Guest attachment',
+  });
+  assert.equal(guestUpload.status, 403);
   assert.equal((await request(guest.replace(id, 'research-notes'))).status, 403);
 
   const query = '?path=' + encodeURIComponent(filename);

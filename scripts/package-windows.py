@@ -34,7 +34,7 @@ def copy_application(app):
     # the allowlist. An active local server can create transient files in public/.
     tracked = subprocess.check_output([
         "git", "ls-files", "-z", "--", ":(top,glob)*.mjs", "Quillmere.cmd",
-        "package.json", "package-lock.json", "scripts/start-quillmere.ps1",
+        "package.json", "package-lock.json", "templates.json", "scripts/start-quillmere.ps1",
         "public", "examples/paper",
     ], cwd=ROOT).decode("utf-8")
     for name in filter(None, tracked.split("\0")):

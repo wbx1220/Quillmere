@@ -60,7 +60,7 @@
       <details class="command-menu owner-only"><summary>文件</summary><div class="menu">
         <button data-trigger="new-project"><span data-icon="plus"></span>新建项目</button>
         <button data-trigger="add-file"><span data-icon="filePlus"></span>新建文件</button>
-        <button data-trigger="upload-images"><span data-icon="image"></span>上传图片</button>
+        <button data-trigger="upload-files"><span data-icon="upload"></span>上传文件</button>
         <hr><button data-trigger="import-project"><span data-icon="upload"></span>导入 Overleaf ZIP</button>
         <button data-trigger="export-project"><span data-icon="archive"></span>导出源码 ZIP</button>
         <hr><button data-trigger="choose-main"><span data-icon="settings"></span>主文档与编译器</button>
@@ -95,7 +95,7 @@
   <main class="workspace" data-view="edit">
     <aside id="files-pane" class="files-pane" aria-label="项目导航">
       <div class="panel-title"><h2>项目文件</h2><div class="file-actions">
-        <button class="icon-button" id="upload-images" title="上传图片" aria-label="上传图片"><span data-icon="imagePlus"></span></button>
+        <button type="button" class="icon-button upload-button" id="upload-files" title="上传文件" aria-label="上传文件" disabled><span data-icon="upload"></span>上传</button>
         <button class="icon-button" id="add-file" title="新建文件" aria-label="新建文件"><span data-icon="filePlus"></span></button>
       </div></div>
       <div class="file-tree" id="file-tree" aria-label="文件列表"></div>
@@ -242,11 +242,11 @@
         <input id="upload-dir" list="project-dirs" placeholder="项目根目录" autocomplete="off">
         <datalist id="project-dirs"></datalist>
         <p>留空上传到根目录，也可输入新目录，如 figures/results。</p>
-        <label for="image-files">图片文件</label>
-        <input id="image-files" type="file" multiple accept=".png,.jpg,.jpeg,.pdf">
-        <button type="button" id="pick-folder" class="text-button">选择整个图片文件夹</button>
-        <input id="image-folder" type="file" webkitdirectory multiple hidden>
-        <p>支持 PNG、JPEG 和 PDF，每个文件最大 32 MiB。选择文件夹时保留内部路径。</p>
+        <label for="project-files">项目文件</label>
+        <input id="project-files" type="file" multiple aria-describedby="upload-help">
+        <button type="button" id="pick-folder" class="text-button">选择整个文件夹</button>
+        <input id="project-folder" type="file" webkitdirectory multiple hidden>
+        <p id="upload-help">可选择一个或多个文件，如 .tex、.bib、.sty 或图片。单个文件最大 32 MiB，上传文件夹时保留内部路径。</p>
         <ul id="upload-list" class="upload-list" aria-label="上传文件与结果"></ul>
       </div>
       <p id="transfer-status" role="status"></p><p id="transfer-error" role="alert" class="error-text" hidden></p>

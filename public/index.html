@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="/atelier.css">
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/shadow-library.css">
+  <link rel="stylesheet" href="/templates.css">
   <script type="module">
     if (!document.documentElement.hidden) await import('/projects.js');
   </script>
@@ -52,6 +53,7 @@
       <h1 id="library-heading">我的项目</h1>
       <div class="project-actions">
         <button type="button" class="button primary" id="new-project"><span data-icon="plus"></span>新建项目</button>
+        <button type="button" class="button" id="template-library"><span data-icon="bookOpen"></span>模板库</button>
         <button type="button" class="button" id="import-project"><span data-icon="upload"></span>导入 Overleaf ZIP</button>
       </div>
     </div>
@@ -112,6 +114,37 @@
         <button type="submit" id="manage-submit" class="primary-button"></button>
       </div>
     </form>
+  </dialog>
+  <dialog id="template-dialog" aria-labelledby="template-title">
+    <div class="dialog-header">
+      <h2 id="template-title">论文模板库</h2>
+      <button id="template-close" type="button" class="icon-button" aria-label="关闭"><span data-icon="x"></span></button>
+    </div>
+    <div class="template-filters">
+      <label for="template-search">搜索模板
+        <input id="template-search" type="search" placeholder="期刊、会议名称或简称" autocomplete="off">
+      </label>
+      <label for="template-kind">类别
+        <select id="template-kind">
+          <option value="">全部</option>
+          <option value="journal">期刊</option>
+          <option value="conference">会议</option>
+        </select>
+      </label>
+      <label for="template-year">年份
+        <select id="template-year"><option value="">全部</option></select>
+      </label>
+    </div>
+    <div class="template-catalog-tools">
+      <p id="template-count" role="status">正在读取目录…</p>
+      <button id="template-refresh" type="button" class="secondary-button">刷新目录</button>
+    </div>
+    <div class="template-results">
+      <ul id="template-list" aria-label="模板搜索结果"></ul>
+      <button id="template-more" type="button" class="secondary-button" hidden>显示更多</button>
+    </div>
+    <p id="template-progress" role="status"></p>
+    <p id="template-error" class="error-text" role="alert" hidden></p>
   </dialog>
   <dialog id="name-dialog" aria-labelledby="name-title">
     <form id="name-form">

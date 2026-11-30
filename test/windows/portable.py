@@ -87,9 +87,12 @@ def verify(archive, work, playwright):
             path = Path(file)
             assert path.parts[0] == "Quillmere" and ".." not in path.parts and not path.drive, file
             assert not set(path.parts[1:2]) & {"data", ".git", ".env", "benchmark", "test"}, file
-        required = ("Quillmere.cmd", "runtime/node.exe", "runtime/LICENSE", "portable.json", "使用说明.txt",
+        required = ("Quillmere.cmd", "runtime/node.exe", "runtime/LICENSE", "portable.json", "使用说明.txt", "templates.json",
                     "public/vendor/katex/LICENSE", "node_modules/pdfjs-dist/build/pdf.mjs")
         assert all("Quillmere/" + item in names for item in required)
+        template_index = package.read("Quillmere/templates.json")
+        assert len(template_index) < 1024 * 1024
+        assert json.loads(template_index)["templates"]
         assert "%LOCALAPPDATA%" in package.read("Quillmere/使用说明.txt").decode("utf-8-sig")
         checkout = Path(__file__).resolve().parents[2]
         for member in names:
@@ -110,6 +113,10 @@ def verify(archive, work, playwright):
             page.goto(url)
             expect(page.get_by_role("heading", name="我的项目")).to_be_visible()
             expect(page.locator("#project-list .project-link")).to_have_text(["研究笔记"])
+            page.get_by_role("button", name="模板库", exact=True).click()
+            page.locator("#template-search").fill("IEEEtran")
+            expect(page.locator('[data-template-id="ieee-journal"]')).to_be_visible()
+            page.locator("#template-close").click()
             page.locator("#new-project").click()
             page.locator("#name-input").fill("便携验收论文")
             page.locator("#dialog-submit").click()

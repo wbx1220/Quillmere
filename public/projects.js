@@ -1,6 +1,7 @@
 import {api, importProjectZip, zipProjectName} from './api.js';
 import {icon, populateIcons} from './icons.js';
 import {projectActions} from './project-actions.js';
+import {bindTemplateLibrary} from './templates.js';
 
 const $ = id => document.getElementById(id);
 const clock = new Intl.DateTimeFormat('zh-CN', {hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
@@ -161,6 +162,7 @@ async function loadProjects() {
     sortProjects();
     $('project-search').disabled = false;
     $('new-project').disabled = false;
+    $('template-library').disabled = false;
     $('import-project').disabled = false;
     renderList();
   } catch (error) {
@@ -171,6 +173,7 @@ async function loadProjects() {
       $('project-list').replaceChildren();
       $('project-count').textContent = '';
       $('new-project').disabled = true;
+      $('template-library').disabled = true;
       $('import-project').disabled = true;
     }
     $('project-search').disabled = true;
@@ -238,6 +241,7 @@ bindProjectDialog({
   button:$('import-project'), dialog:$('transfer-dialog'), form:$('transfer-form'), file:$('zip-file'),
   name:$('import-name'), submit:$('transfer-submit'), error:$('transfer-error'),
 });
+bindTemplateLibrary({openProject:project => location.assign(editorUrl(project.id, true))});
 $('project-search').oninput = renderList;
 $('retry-projects').onclick = loadProjects;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void loadProjects(); });

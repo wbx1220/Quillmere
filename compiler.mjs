@@ -10,8 +10,9 @@ import { publishSyncTeX } from './synctex.mjs';
 const runFile = promisify(execFile);
 const buildBudgetMs = 120_000;
 const maxOutputBytes = 2 * 1024 * 1024;
+const missingStyle = /\bLaTeX Error:\s*File\s+[`'‘"]([^`'’"\r\n]+\.(?:sty|cls))['’"]\s+not\s+found\b/i;
 
-function readDiagnostics(output, main, workDir, projectRoot) {
+function readDiagnostics(output, main, workDir, projectRoot, miktex) {
   const errors = [];
   for (const text of output.split(/\r?\n/)) {
     const match = /^\s*(.+\.(?:tex|sty|cls|bib|bst|bbl|ltx)):(\d+):\s*(.+)$/i.exec(text);
@@ -20,9 +21,24 @@ function readDiagnostics(output, main, workDir, projectRoot) {
     const file = path.relative(projectRoot, path.resolve(workDir, reported)).split(path.sep).join('/');
     errors.push({ file, line: Number(match[2]), message: match[3] });
   }
+  const line = /^l\.(\d+)\b/m.exec(output)?.[1];
+  const missing = missingStyle.exec(output)?.[1];
+  if (missing) {
+    // MiKTeX may print the missing file without a location, then attach the
+    // location to "Emergency stop." on the next line of input.
+    let index = errors.findIndex(error => missingStyle.test(error.message));
+    if (index < 0) index = errors.findIndex(error => /^Emergency stop\./i.test(error.message));
+    const [location] = index < 0 ? [] : errors.splice(index, 1);
+    const manager = miktex ? 'MiKTeX Console 的「Packages」' : '本机 TeX 发行版的宏包管理器';
+    errors.unshift({
+      file: location?.file ?? main,
+      line: location?.line ?? (line ? Number(line) : null),
+      message: '缺少 LaTeX 依赖文件 ' + missing + '。若它随项目提供，请检查文件和引用路径。' +
+        '若它由 TeX 发行版提供，请在' + manager + '中安装包含该文件的宏包后重编。',
+    });
+  }
   if (errors.length) return errors;
   const message = /^!\s*(.+)$/m.exec(output)?.[1];
-  const line = /^l\.(\d+)\b/m.exec(output)?.[1];
   return message ? [{ file: main, line: line ? Number(line) : null, message }] : [];
 }
 
@@ -144,6 +160,7 @@ export async function compileProject({ sourceDir, main, outputDir, engine: reque
   const logs = [];
   const warnings = [];
   let engine = null, engineVersion = null, bibliography = 'none', bibliographyEntries = 0, passes = 0;
+  let miktex = false;
   const metadata = () => ({ engine, engineVersion, bibliography, bibliographyEntries, passes, warnings: [...new Set(warnings)] });
   let errors = [];
   const deadline = Date.now() + buildBudgetMs;
@@ -167,7 +184,7 @@ export async function compileProject({ sourceDir, main, outputDir, engine: reque
     } catch (error) {
       const output = [error.stdout, error.stderr].filter(Boolean).join('\n').trimEnd();
       logs.push(output);
-      errors = readDiagnostics(output, main, workDir, projectRoot);
+      errors = readDiagnostics(output, main, workDir, projectRoot, miktex);
       if (error.killed || error.signal) throw new Error('编译已超时或被中止。');
       if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw new Error('编译日志过大，请检查重复错误。');
       throw new Error(`${stage}失败，请查看编译日志。`);
@@ -207,7 +224,8 @@ export async function compileProject({ sourceDir, main, outputDir, engine: reque
       await rm(path.join(workDir, job + suffix), { force: true });
     }
     engine = selectEngine(requested, await readFile(mainFile, 'utf8'));
-    const { executable, miktex, version } = await inspectEngine(engine);
+    const { executable, miktex: isMiKTeX, version } = await inspectEngine(engine);
+    miktex = isMiKTeX;
     engineVersion = version;
     logs.push(`编译环境：${version}${requested === 'auto' ? '（自动选择）' : ''}`);
     for (const dir of new Set([workDir, projectRoot])) {
