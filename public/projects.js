@@ -31,6 +31,33 @@ function dateLabel(date, today) {
   return date.getFullYear() === today.getFullYear() ? shortDate.format(date) : date.toLocaleDateString('zh-CN');
 }
 
+function setEditDate(time, stamp, today) {
+  const date = new Date(stamp);
+  time.dateTime = date.toISOString();
+  time.title = fullDate.format(date);
+  time.textContent = dateLabel(date, today);
+}
+
+function showRecentProject(project, today) {
+  const link = $('resume-project');
+  link.hidden = !project;
+  if (!project) {
+    link.removeAttribute('href');
+    link.removeAttribute('aria-label');
+    $('resume-title').textContent = $('cover-title').textContent = $('resume-main').textContent = '';
+    $('resume-date').replaceChildren();
+    return;
+  }
+  link.href = editorUrl(project.id);
+  link.setAttribute('aria-label', '继续写作《' + project.name + '》');
+  $('resume-title').textContent = $('cover-title').textContent = project.name;
+  $('resume-main').textContent = project.main || '';
+  const time = $('resume-date');
+  const stamp = editTime(project);
+  time.hidden = !stamp;
+  if (stamp) setEditDate(time, stamp, today);
+}
+
 function projectRow(project, today) {
   const row = document.createElement('tr');
   row.dataset.projectId = project.id;
@@ -56,11 +83,8 @@ function projectRow(project, today) {
   dateCell.className = 'date-column';
   const stamp = editTime(project);
   if (stamp) {
-    const date = new Date(stamp);
     const time = document.createElement('time');
-    time.dateTime = date.toISOString();
-    time.title = fullDate.format(date);
-    time.textContent = dateLabel(date, today);
+    setEditDate(time, stamp, today);
     dateCell.append(time);
   } else {
     dateCell.textContent = '—';
@@ -106,6 +130,7 @@ function renderList() {
   const query = $('project-search').value.trim().toLocaleLowerCase();
   const matches = projects.filter(project => project.name.toLocaleLowerCase().includes(query));
   const today = new Date();
+  showRecentProject(view === 'active' && !query ? projects[0] : null, today);
   $('project-list').replaceChildren(...matches.map(project => projectRow(project, today)));
   $('project-count').textContent = query ? `${matches.length} / ${projects.length} 个项目` : `${projects.length} 个项目`;
   const empty = {active:'还没有进行中的项目，可以新建论文或导入 Overleaf ZIP。', archived:'还没有已归档的项目。', trashed:'回收站是空的。'};
@@ -142,6 +167,7 @@ async function loadProjects() {
     if (current !== requestNumber) return;
     if (error.status === 403) {
       projects = [];
+      showRecentProject(null);
       $('project-list').replaceChildren();
       $('project-count').textContent = '';
       $('new-project').disabled = true;
@@ -199,6 +225,7 @@ function bindProjectDialog({button, dialog, form, name, submit, error, file}) {
 }
 
 populateIcons();
+$('library-heading').textContent = {active:'我的项目', archived:'已归档', trashed:'回收站'}[view];
 for (const tab of document.querySelectorAll('.project-views a')) {
   if (tab.dataset.view === view) tab.setAttribute('aria-current','page');
   else tab.removeAttribute('aria-current');

@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#f7f3ea">
   <title>我的项目 · Quillmere</title>
+  <script src="/theme.js"></script>
   <script>
     function forwardEditorLink() {
       const invitation = /^#join(?:=|$)/.test(location.hash);
@@ -20,34 +21,60 @@
   <link rel="icon" type="image/svg+xml" href="/quillmere.svg">
   <link rel="stylesheet" href="/projects.css">
   <link rel="stylesheet" href="/dialogs.css">
+  <link rel="stylesheet" href="/atelier.css">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/shadow-library.css">
   <script type="module">
     if (!document.documentElement.hidden) await import('/projects.js');
   </script>
 </head>
-<body>
-  <header class="site-header">
-    <div class="wrap masthead">
-      <a class="brand" href="/" aria-label="Quillmere 项目首页">
-        <img src="/quillmere.svg" width="32" height="32" alt=""><strong>Quillmere</strong>
-      </a>
-      <span class="workspace-label"><span data-icon="folder"></span>本机工作区</span>
-    </div>
-  </header>
-  <main class="wrap">
+<body class="library">
+  <a class="skip-link" href="#library-main">跳至我的项目</a>
+  <aside class="library-spine">
+    <a class="brand" href="/" aria-label="Quillmere 项目首页">
+      <img src="/quillmere.svg" width="34" height="38" alt=""><strong>Quillmere</strong>
+    </a>
+    <nav class="project-views" aria-label="项目分类">
+      <a href="/" data-view="active" aria-current="page"><span data-icon="library"></span>进行中</a>
+      <a href="/?state=archived" data-view="archived"><span data-icon="archive"></span>已归档</a>
+      <a href="/?state=trashed" data-view="trashed"><span data-icon="trash"></span>回收站</a>
+    </nav>
+    <label class="theme-switch">
+      <span data-icon="appearance" aria-hidden="true"></span>
+      <select id="theme-select" aria-label="界面主题">
+        <option value="paper">纸上书房</option><option value="shadow">暗影书库</option><option value="system">跟随系统</option>
+      </select>
+    </label>
+    <span class="workspace-label"><span data-icon="folder"></span>本机工作区</span>
+  </aside>
+  <main id="library-main" tabindex="-1">
     <div class="page-heading">
-      <h1>我的项目</h1>
+      <h1 id="library-heading">我的项目</h1>
       <div class="project-actions">
         <button type="button" class="button primary" id="new-project"><span data-icon="plus"></span>新建项目</button>
         <button type="button" class="button" id="import-project"><span data-icon="upload"></span>导入 Overleaf ZIP</button>
       </div>
     </div>
-    <nav class="project-views" aria-label="项目分类">
-      <a href="/" data-view="active" aria-current="page"><span data-icon="folder"></span>进行中</a>
-      <a href="/?state=archived" data-view="archived"><span data-icon="archive"></span>已归档</a>
-      <a href="/?state=trashed" data-view="trashed"><span data-icon="trash"></span>回收站</a>
-    </nav>
+    <a class="reading-desk" id="resume-project" hidden>
+      <div class="manuscript">
+        <span class="desk-label"><span data-icon="bookOpen"></span>继续写作</span>
+        <h2 id="resume-title"></h2>
+        <span class="manuscript-meta"><span id="resume-main"></span><time id="resume-date"></time></span>
+        <span class="open-paper">打开文稿<span data-icon="arrowRight"></span></span>
+      </div>
+      <div class="book-stage" aria-hidden="true">
+        <div class="book">
+          <div class="book-cover">
+            <span class="cover-frame"></span>
+            <span class="cover-title" id="cover-title"></span>
+            <span class="cover-engraving"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="cover-imprint">Quillmere</span>
+          </div>
+        </div>
+      </div>
+    </a>
     <div class="project-tools">
-      <p class="project-count" id="project-count" role="status"></p>
+      <div class="catalog-heading"><h2>项目目录</h2><p class="project-count" id="project-count" role="status"></p></div>
       <label class="search-box">
         <span data-icon="search"></span>
         <input type="search" id="project-search" aria-label="搜索项目" placeholder="搜索项目名称" autocomplete="off">

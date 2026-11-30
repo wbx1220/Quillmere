@@ -1,0 +1,21 @@
+/* Local OFL 1.1 derivatives. Copyright and license texts accompany these files.
+   Fraunces upright, SOFT 65, WONK 1, with optical sizing and variable weight.
+   https://github.com/google/fonts/tree/4024282d9b0cffcdb8e3024560862746178d741f/ofl/fraunces
+   Noto Serif SC, common GB2312 level-one characters plus Quillmere UI and
+   sample manuscript glyphs. Use a system serif after this pair for rare titles.
+   https://github.com/google/fonts/tree/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/notoserifsc */
+@font-face {
+  font-family: "Quillmere Display";
+  src: url("./quillmere-display.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 350 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Quillmere Song";
+  src: url("./quillmere-song.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+}

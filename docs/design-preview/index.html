@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Quillmere · 界面提案</title>
+  <link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+  <header><strong class="wordmark">Quillmere</strong><span>设计预览</span></header>
+  <main>
+    <div class="intro">
+      <div><h1>三种写作空间</h1><p>用同一篇《有限采样下的信号重建》比较三种界面。点截图可放大查看。</p></div>
+      <div class="views" role="group" aria-label="预览页面">
+        <button type="button" data-view="home" aria-pressed="true">项目首页</button>
+        <button type="button" data-view="source" aria-pressed="false">源码与 PDF</button>
+        <button type="button" data-view="visual" aria-pressed="false">可视化编辑</button>
+      </div>
+    </div>
+    <div id="designs"></div>
+    <p class="demo-note" hidden>交互试用使用独立的示例论文。</p>
+  </main>
+  <dialog aria-labelledby="large-title">
+    <div class="lightbar"><strong id="large-title"></strong><div>
+      <button id="swap" type="button">下一个方案</button>
+      <button id="close" type="button" autofocus>关闭</button>
+    </div></div>
+    <img id="large-image" alt="">
+  </dialog>
+  <script src="gallery.js"></script>
+</body>
+</html>

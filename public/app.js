@@ -156,6 +156,7 @@ function renderStatus() {
   const label = active?.conflict ? '有本地草稿' : viewOnly ? (project.me.role === 'reviewer' ? '审阅' : '只读') : loading ? (issue ? '重试同步中' : '正在载入') :
     saving ? '保存中' : issue && hasDirty ? '待同步' : hasDirty ? '待保存' : '已保存';
   $('save-label').textContent = project ? label : '未打开';
+  $('save').dataset.saveState = project && label === '已保存' ? 'saved' : 'pending';
   $('save').classList.toggle('has-error', !!issue && hasDirty);
   $('save').setAttribute('aria-label', `保存全部文件 · ${label}`);
   $('save').disabled = !project || transitioning || project.revoked || viewOnly;
@@ -166,8 +167,7 @@ function renderStatus() {
   $('sync-to-pdf').disabled = !annotationsAvailable;
   $('compile').disabled = guestMode || !project?.main || compiling || transitioning;
   $('compile').title = project ? `编译 ${project.main} (Ctrl / ⌘ + Enter)` : '编译主文档';
-  $('compile-icon').replaceChildren(icon(compiling ? 'spinner' : 'play'));
-  $('compile-icon').classList.toggle('loading', compiling);
+  $('compile').setAttribute('aria-busy', String(compiling));
   $('compile-label').textContent = compiling ? '编译中' : project?.pdfUrl ? '重新编译' : '编译';
   $('quick-compile').disabled = $('compile').disabled;
   $('project-picker').disabled = guestMode || transitioning || compiling;

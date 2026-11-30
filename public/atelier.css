@@ -1,0 +1,61 @@
+@import url("/fonts/type.css");
+
+:root {
+  --qm-paper: #f7f3ea;
+  --qm-ink: #292724;
+  --qm-muted: #655e55;
+  --qm-rule: #d9d1c3;
+  --qm-wine: #702e3a;
+  --qm-serif: "Quillmere Display", "Quillmere Song", Georgia, "Songti SC", SimSun, serif;
+  --qm-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --qm-ease: cubic-bezier(.2,.8,.2,1);
+  --qm-settle: cubic-bezier(.22,1,.36,1);
+}
+.glyph-wash { fill: currentColor; opacity: .14; stroke: none; }
+dialog { color: var(--qm-ink); border-color: var(--qm-rule); background: #fffdf7; }
+dialog .dialog-header { border-color: var(--qm-rule); }
+.dialog-header h2 { font: 600 22px/1.35 var(--qm-serif); }
+dialog::backdrop { background: rgb(36 28 24 / 42%); }
+dialog input, dialog select, #main-form select { border-color: #b9afa3; }
+dialog .primary-button { background: var(--qm-wine); }
+.menu, .row-actions { box-shadow: 0 9px 27px rgb(39 30 25 / 13%); }
+
+/* A folded sheet, the typesetter's pen, and the press each respond to their own action. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes qm-panel-arrives {
+    from { opacity: .15; translate: 0 5px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+  @keyframes qm-backdrop { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes qm-saved { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes qm-feed { 0%, 100% { translate: 0 -1.5px; } 55%, 74% { translate: 0 1.5px; } }
+  @keyframes qm-print { 0%, 20%, 100% { scale: 1 .62; } 65%, 78% { scale: 1 1; } }
+  dialog[open], details[open] > .menu, .menu:not([hidden]), .row-actions:not([hidden]),
+  :is(#comments-panel, #review-panel, #log-drawer):not([hidden]) {
+    animation: qm-panel-arrives 190ms var(--qm-settle);
+  }
+  dialog[open]::backdrop { animation: qm-backdrop 160ms ease-out; }
+  :is(.button, .icon-button, .rail-button, .compile-button, .share-button, .primary-button, .secondary-button):enabled {
+    transition: background-color 150ms var(--qm-ease), color 150ms var(--qm-ease), scale 90ms var(--qm-ease);
+  }
+  :is(.button, .icon-button, .rail-button, .compile-button, .share-button, .primary-button, .secondary-button):enabled:active { scale: .965; }
+  #save[data-save-state="saved"] .glyph-check { stroke-dasharray: 1; animation: qm-saved 320ms var(--qm-ease); }
+  #compile[aria-busy="true"] .glyph-feed { animation: qm-feed 850ms ease-in-out infinite; }
+  #compile[aria-busy="true"] .glyph-proof {
+    transform-box: fill-box; transform-origin: top center;
+    animation: qm-print 850ms ease-in-out infinite;
+  }
+}
+#save[data-save-state="pending"] .glyph-check { visibility: hidden; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(.glyph-lid, .glyph-lift, .glyph-nib, .glyph-page, .glyph-flap, .glyph-ink) {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 170ms var(--qm-ease);
+  }
+  :is(a, button:enabled):hover :is(.glyph-lift, .glyph-lid) { transform: translateY(-1.8px); }
+  :is(a, button:enabled):hover .glyph-nib { transform: translate(1px,-1px) rotate(-7deg); }
+  :is(a, button:enabled):hover .glyph-page { transform: translate(1px,-.7px) rotate(4deg); }
+  :is(a, button:enabled):hover .glyph-flap { transform: translateY(-.5px) skewX(-9deg); }
+  button:enabled:hover .glyph-ink { transform: translateX(1px); }
+}

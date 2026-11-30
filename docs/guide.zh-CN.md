@@ -17,6 +17,8 @@ npm.cmd start
 
 ## 写作
 
+在项目首页或编辑器的半明半暗圆形图标处，可以选择「纸上书房」「暗影书库」或「跟随系统」。主题偏好保存在当前浏览器，同一工作区的其他标签页也会同步切换。暗影书库使用深色源码和可视化编辑区，PDF 校样显示论文的原始配色。
+
 1. 首页按最近修改时间列出论文。点项目名即可继续上次的文件，也可以点「新建项目」，为新论文命名。写作时点左上角 Quillmere 可返回首页，项目菜单里也有「返回项目首页」。收藏编辑器地址可直达某篇论文。[Overleaf 项目首页与新建流程](https://docs.overleaf.com/getting-started/your-first-project)
 2. 编辑 `main.tex` 或 `sections/reconstruction.tex`。新增文件时可直接填写 `sections/results.tex` 这样的路径，用 `\input{sections/results}` 在主文档中引用。
 3. 编辑会自动保存。按 `Ctrl+S` 立即保存，按 `Ctrl+Enter` 保存并编译主文档。

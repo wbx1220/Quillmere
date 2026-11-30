@@ -1,0 +1,92 @@
+/* The native selector remains available to touch, keyboard and screen readers. */
+.theme-switch {
+  position: relative; display: inline-flex; align-items: center; align-self: center;
+  color: var(--muted); border: 1px solid var(--border); border-radius: 6px;
+}
+.theme-switch [data-icon] { position: absolute; inset-inline-start: 9px; pointer-events: none; }
+.theme-switch svg { width: 16px; height: 16px; }
+.theme-switch select {
+  cursor: pointer; min-height: 32px; margin: 0; padding: 3px 3px 3px 30px;
+  color: inherit; background: transparent; border: none; border-radius: inherit;
+  font: 13px/1.4 var(--qm-ui);
+}
+.theme-switch:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-switch select:focus-visible { outline: none; }
+@media (min-width: 731px) {
+  html[data-theme="paper"] .library-spine .theme-switch { margin: auto 0 12px; align-self: flex-start; }
+  html[data-theme="paper"] .library-spine .workspace-label { margin-top: 0; }
+}
+@media (max-width: 730px) {
+  html[data-theme="paper"] .library-spine .theme-switch { grid-area: 1 / 2; justify-self: end; }
+  html[data-theme="paper"] .library-spine .workspace-label { display: none; }
+}
+@media (max-width: 770px) {
+  .top-actions .theme-switch { width: 32px; height: 32px; justify-content: center; border: 0; }
+  .top-actions .theme-switch [data-icon] { position: static; }
+  .top-actions .theme-switch select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; opacity: 0; }
+}
+
+/* The five surfaces grow lighter as controls move closer to the reader. */
+html[data-theme="shadow"] {
+  color-scheme: dark;
+  --sh-bg: #09090b;
+  --sh-panel: #131316;
+  --sh-raised: #1a1a20;
+  --sh-overlay: #222228;
+  --sh-top: #2a2a31;
+  --sh-hover: var(--sh-top);
+  --sh-line: #35353e;
+  --sh-text: #fafafa;
+  --sh-body: #d4d4d8;
+  --sh-muted: #a1a1aa;
+  --sh-accent: #60a5fa;
+  --sh-highlight: #a5cfff;
+  --sh-on-accent: #11151d;
+  --sh-error: #ffabae;
+  --qm-ink: var(--sh-text); --ink: var(--sh-text);
+  --qm-muted: var(--sh-muted); --muted: var(--sh-muted);
+  --qm-rule: var(--sh-line); --border: var(--sh-line);
+  --qm-wine: var(--sh-accent); --accent: var(--sh-accent);
+  --qm-paper: var(--sh-bg); --paper: var(--sh-bg);
+  --soft: var(--sh-raised); --sheet: var(--sh-panel);
+  background: var(--sh-bg); color: var(--sh-body);
+  accent-color: var(--sh-accent);
+}
+html[data-theme="shadow"] .theme-switch { color: var(--sh-body); background: var(--sh-raised); }
+html[data-theme="shadow"] .theme-switch:hover { border-color: #626271; }
+html[data-theme="shadow"] .theme-switch select option { color: var(--sh-text); background: var(--sh-overlay); }
+html[data-theme="shadow"] :where(button, select, input, textarea, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--sh-accent); outline-offset: 2px;
+}
+html[data-theme="shadow"] :is(dialog, .toast) {
+  background: var(--sh-overlay); color: var(--sh-text); border: 1px solid var(--sh-line);
+  box-shadow: 0 18px 56px rgb(0 0 0 / 50%);
+}
+html[data-theme="shadow"] dialog { border-radius: 10px; }
+html[data-theme="shadow"] dialog::backdrop { background: rgb(6 7 11 / 70%); }
+html[data-theme="shadow"] dialog :is(.dialog-header, .dialog-actions) { border-color: var(--sh-line); }
+html[data-theme="shadow"] dialog label { color: var(--sh-body); }
+html[data-theme="shadow"] dialog :is(input, select), html[data-theme="shadow"] #main-form select {
+  border-color: #55555f; color: var(--sh-text); background: var(--sh-panel);
+}
+html[data-theme="shadow"] dialog :is(input, select):disabled { background: var(--sh-raised); color: var(--sh-muted); }
+html[data-theme="shadow"] input::placeholder { color: var(--sh-muted); opacity: 1; }
+html[data-theme="shadow"] dialog .primary-button {
+  color: var(--sh-on-accent); background: var(--sh-accent); box-shadow: inset 0 1px rgb(255 255 255 / .14);
+}
+html[data-theme="shadow"] dialog .primary-button:hover:enabled { color: var(--sh-on-accent); background: var(--sh-highlight); }
+html[data-theme="shadow"] dialog .secondary-button, html[data-theme="shadow"] #transfer-dialog input::file-selector-button {
+  color: var(--sh-body); border-color: #55555f; background: var(--sh-raised);
+}
+html[data-theme="shadow"] dialog .secondary-button:hover:enabled { color: var(--sh-text); background: var(--sh-top); }
+html[data-theme="shadow"] :is(dialog .error-text, .upload-state.failed, .upload-state.skipped, .member-action[data-action="revoke"]) { color: var(--sh-error); }
+html[data-theme="shadow"] #manage-submit.trash { color: #211116; background: var(--sh-error); }
+html[data-theme="shadow"] #manage-submit.trash:hover:enabled { background: #ffc7c8; }
+html[data-theme="shadow"] #member-link { background: var(--sh-panel); color: var(--sh-body); }
+html[data-theme="shadow"] #member-list .member-name:hover { background: var(--sh-top); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="shadow"] :is(.button,.primary-button,.secondary-button,.share-button,.compile-button):enabled:active { scale: .98; }
+}
+@media (forced-colors: active) {
+  .theme-switch:focus-within { outline-color: Highlight; }
+}

@@ -5,9 +5,14 @@ A local LaTeX editor with visual editing, PDF preview and collaborative review.<
 
 <p align="center"><strong><a href="https://github.com/wbx1220/Quillmere/releases/latest/download/Quillmere-Windows-x64.zip">下载 Windows x64 版（ZIP）</a></strong> · <a href="https://github.com/wbx1220/Quillmere/releases/latest">版本说明</a> · <a href="docs/guide.zh-CN.md">使用指南</a></p>
 
-![Quillmere 编辑器，左侧可视化编辑论文，右侧显示同一篇论文编译后的 PDF](docs/assets/quillmere-workspace.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design-preview/shadow/visual.png">
+  <img src="docs/design-preview/atelier/visual.png" alt="在 Quillmere 中编辑《有限采样下的信号重建》，右侧同步查看编译后的 PDF 校样">
+</picture>
 
 Quillmere 把源码、可视化编辑和 PDF 放在同一个浏览器窗口里。可以从随附的中文论文开始，也可以把已有的 Overleaf 项目带回本机。论文以普通文件保存，排版交给你安装的 TeX 发行版。
+
+在项目首页或编辑器点半明半暗的圆形图标，可选「纸上书房」「暗影书库」或「跟随系统」。浏览器会记住选择，PDF 始终显示论文原本的配色。[纸上书房实机图](docs/design-preview/atelier/visual.png) · [暗影书库实机图](docs/design-preview/shadow/visual.png)
 
 ## 快速开始
 
@@ -34,7 +39,10 @@ Windows 发行版将论文保存在 `%LOCALAPPDATA%\Quillmere\data`，以后换�
 
 首页按最近修改时间排列项目。点论文名称继续写，点行末的「…」可重命名、复制、归档或移入回收站。副本独立保存源码和编译设置。误删后，在「回收站」点「恢复」即可找回原稿和原来的链接。
 
-![Quillmere 项目首页，提供进行中、已归档和回收站视图，以及每篇论文的管理操作](docs/assets/quillmere-projects.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design-preview/shadow/library.png">
+  <img src="docs/design-preview/atelier/after-home.png" alt="Quillmere 的项目首页，可直接续写最近的文稿，也可从项目目录搜索、新建和导入论文">
+</picture>
 
 ## 开发与测试
 
