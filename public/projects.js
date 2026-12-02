@@ -2,6 +2,7 @@ import {api, importProjectZip, zipProjectName} from './api.js';
 import {icon, populateIcons} from './icons.js';
 import {projectActions} from './project-actions.js';
 import {bindTemplateLibrary} from './templates.js';
+import {bindRhineArchive} from './rhine-archive.js';
 
 const $ = id => document.getElementById(id);
 const clock = new Intl.DateTimeFormat('zh-CN', {hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
@@ -10,8 +11,19 @@ const fullDate = new Intl.DateTimeFormat('zh-CN', {dateStyle:'medium', timeStyle
 const requestedView = new URLSearchParams(location.search).get('state');
 const view = ['archived', 'trashed'].includes(requestedView) ? requestedView : 'active';
 let projects = [];
+let loaded = false;
 let requestNumber = 0;
 const management = projectActions({view, getProjects:() => projects, changed, notice});
+const archive = bindRhineArchive({management, editorUrl, setProjectDate(time, project) {
+  const stamp = editTime(project);
+  if (stamp) setEditDate(time, stamp, new Date());
+  else {
+    time.removeAttribute('datetime');
+    time.removeAttribute('title');
+    time.textContent = '—';
+  }
+}});
+const usingArchive = () => document.documentElement.dataset.theme === 'rhine';
 
 function editorUrl(id, imported = false) {
   const query = new URLSearchParams({project:id});
@@ -114,7 +126,8 @@ function changed(project, action, nextState) {
   }
   const result = {rename:'已保存项目名称', copy:'已创建副本', archive:'已归档', trash:'已移入回收站', restore:'已恢复到进行中'};
   notice(`${result[action]}「${project.name}」`);
-  renderList();
+  renderList(project.id);
+  if (usingArchive() && archive.focusCurrent()) return;
   const row = document.querySelector(`tr[data-project-id="${CSS.escape(project.id)}"]`);
   const nextFocus = row?.querySelector('.row-more') || document.querySelector('.project-views [aria-current="page"]');
   nextFocus.focus({preventScroll:true});
@@ -126,13 +139,15 @@ function message(text, retry = false) {
   $('retry-projects').hidden = !retry;
 }
 
-function renderList() {
+function renderList(preferredId) {
   management.closeMenu();
   const query = $('project-search').value.trim().toLocaleLowerCase();
   const matches = projects.filter(project => project.name.toLocaleLowerCase().includes(query));
   const today = new Date();
-  showRecentProject(view === 'active' && !query ? projects[0] : null, today);
-  $('project-list').replaceChildren(...matches.map(project => projectRow(project, today)));
+  const rhine = usingArchive();
+  showRecentProject(!rhine && view === 'active' && !query ? projects[0] : null, today);
+  $('project-list').replaceChildren(...(rhine ? [] : matches.map(project => projectRow(project, today))));
+  archive.update(rhine ? matches : [], preferredId);
   $('project-count').textContent = query ? `${matches.length} / ${projects.length} 个项目` : `${projects.length} 个项目`;
   const empty = {active:'还没有进行中的项目，可以新建论文或导入 Overleaf ZIP。', archived:'还没有已归档的项目。', trashed:'回收站是空的。'};
   if (!projects.length) message(empty[view]);
@@ -159,6 +174,7 @@ async function loadProjects() {
       throw new Error('请重启本地 Quillmere 服务以载入项目分类。');
     }
     projects = items;
+    loaded = true;
     sortProjects();
     $('project-search').disabled = false;
     $('new-project').disabled = false;
@@ -169,6 +185,8 @@ async function loadProjects() {
     if (current !== requestNumber) return;
     if (error.status === 403) {
       projects = [];
+      loaded = false;
+      archive.update([]);
       showRecentProject(null);
       $('project-list').replaceChildren();
       $('project-count').textContent = '';
@@ -242,7 +260,8 @@ bindProjectDialog({
   name:$('import-name'), submit:$('transfer-submit'), error:$('transfer-error'),
 });
 bindTemplateLibrary({openProject:project => location.assign(editorUrl(project.id, true))});
-$('project-search').oninput = renderList;
+$('project-search').oninput = () => renderList();
+document.addEventListener('quillmere-theme', () => { if (loaded) renderList(); });
 $('retry-projects').onclick = loadProjects;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void loadProjects(); });
 window.addEventListener('pageshow', event => { if (event.persisted) void loadProjects(); });

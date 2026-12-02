@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { installedProgram, toolDirs } from './tex-tools.mjs';
+import { additionalMissingStyles, dependencyInstallHint } from './tex-dependencies.mjs';
 import { publishSyncTeX } from './synctex.mjs';
 
 const runFile = promisify(execFile);
@@ -12,7 +13,7 @@ const buildBudgetMs = 120_000;
 const maxOutputBytes = 2 * 1024 * 1024;
 const missingStyle = /\bLaTeX Error:\s*File\s+[`'‘"]([^`'’"\r\n]+\.(?:sty|cls))['’"]\s+not\s+found\b/i;
 
-function readDiagnostics(output, main, workDir, projectRoot, miktex) {
+function readDiagnostics(output, main, workDir, projectRoot, distribution) {
   const errors = [];
   for (const text of output.split(/\r?\n/)) {
     const match = /^\s*(.+\.(?:tex|sty|cls|bib|bst|bbl|ltx)):(\d+):\s*(.+)$/i.exec(text);
@@ -29,12 +30,10 @@ function readDiagnostics(output, main, workDir, projectRoot, miktex) {
     let index = errors.findIndex(error => missingStyle.test(error.message));
     if (index < 0) index = errors.findIndex(error => /^Emergency stop\./i.test(error.message));
     const [location] = index < 0 ? [] : errors.splice(index, 1);
-    const manager = miktex ? 'MiKTeX Console 的「Packages」' : '本机 TeX 发行版的宏包管理器';
     errors.unshift({
       file: location?.file ?? main,
       line: location?.line ?? (line ? Number(line) : null),
-      message: '缺少 LaTeX 依赖文件 ' + missing + '。若它随项目提供，请检查文件和引用路径。' +
-        '若它由 TeX 发行版提供，请在' + manager + '中安装包含该文件的宏包后重编。',
+      message: '缺少 LaTeX 依赖文件 ' + missing + '。' + dependencyInstallHint([missing], distribution),
     });
   }
   if (errors.length) return errors;
@@ -160,7 +159,7 @@ export async function compileProject({ sourceDir, main, outputDir, engine: reque
   const logs = [];
   const warnings = [];
   let engine = null, engineVersion = null, bibliography = 'none', bibliographyEntries = 0, passes = 0;
-  let miktex = false;
+  let miktex = false, distribution, engineExecutable, failedStyle;
   const metadata = () => ({ engine, engineVersion, bibliography, bibliographyEntries, passes, warnings: [...new Set(warnings)] });
   let errors = [];
   const deadline = Date.now() + buildBudgetMs;
@@ -168,6 +167,7 @@ export async function compileProject({ sourceDir, main, outputDir, engine: reque
   if (process.platform === 'win32') environment.NoDefaultCurrentDirectoryInExePath = '1';
 
   async function run(command, flags, stage) {
+    failedStyle = null;
     const remaining = deadline - Date.now();
     if (remaining <= 0) throw new Error('编译超时，请检查递归输入或过大的资源。');
     logs.push(`—— ${stage} ——`);
@@ -184,7 +184,8 @@ export async function compileProject({ sourceDir, main, outputDir, engine: reque
     } catch (error) {
       const output = [error.stdout, error.stderr].filter(Boolean).join('\n').trimEnd();
       logs.push(output);
-      errors = readDiagnostics(output, main, workDir, projectRoot, miktex);
+      errors = readDiagnostics(output, main, workDir, projectRoot, distribution);
+      if (command === engineExecutable) failedStyle = missingStyle.exec(output)?.[1];
       if (error.killed || error.signal) throw new Error('编译已超时或被中止。');
       if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw new Error('编译日志过大，请检查重复错误。');
       throw new Error(`${stage}失败，请查看编译日志。`);
@@ -226,8 +227,11 @@ export async function compileProject({ sourceDir, main, outputDir, engine: reque
     engine = selectEngine(requested, await readFile(mainFile, 'utf8'));
     const { executable, miktex: isMiKTeX, version } = await inspectEngine(engine);
     miktex = isMiKTeX;
+    engineExecutable = executable;
+    distribution = miktex ? 'miktex' : /TeX Live/i.test(version) ? 'texlive' : null;
     engineVersion = version;
     logs.push(`编译环境：${version}${requested === 'auto' ? '（自动选择）' : ''}`);
+    logs.push(`编译程序：${executable}`);
     for (const dir of new Set([workDir, projectRoot])) {
       if (await anyFile(['latexmkrc', '.latexmkrc'].map(file => path.join(dir, file)))) {
         warnings.push('项目含 latexmkrc。Quillmere 未执行其中的自定义规则，产物可能与 Overleaf 不同。');
@@ -309,6 +313,23 @@ export async function compileProject({ sourceDir, main, outputDir, engine: reque
       warn(message) { warnings.push(message); logs.push(message); } });
     return { ok: true, log: logs.join('\n'), errors: [], ...metadata() };
   } catch (error) {
+    if (failedStyle && errors.length) {
+      // Diagnose on failure only; an optional or computed package must never
+      // prevent an otherwise valid manuscript from compiling.
+      const missing = await additionalMissingStyles({
+        executable:engineExecutable, engine, workDir, projectRoot, main, environment,
+        deadline:Math.min(deadline, Date.now() + 5000),
+      }, failedStyle, errors[0].file).catch(() => []);
+      if (missing.length) {
+        const report = '另在项目导言、类或样式文件的显式引用中检测到本机找不到 ' + missing.join('、') + '。';
+        errors[0].message = '缺少 LaTeX 依赖文件 ' + failedStyle + '。' + report +
+          dependencyInstallHint([failedStyle, ...missing], distribution);
+        logs.push(report);
+      }
+      if (process.platform === 'win32' && /^(?:cas-(?:sc|dc)\.cls|cas-common\.sty)$/i.test(path.basename(errors[0].file))) {
+        errors[0].message += '在运行 Quillmere 的电脑上双击 Check-CAS.cmd，可检查整套 CAS 模板并试编单栏和双栏样稿。';
+      }
+    }
     const message = error.message;
     logs.push(message);
     return { ok: false, log: logs.join('\n'), errors: errors.length ? errors : [{ file: main, line: null, message }], ...metadata() };

@@ -1,0 +1,269 @@
+/* The control rail and proof bed frame the manuscript. Typesetting and source
+   metrics stay with the editor and the PDF renderer. */
+html[data-theme="rhine"] {
+  --instrument-ink: #222620;
+  --instrument-muted: #565c53;
+  --instrument-rule: #c4c6ba;
+  --instrument-base: #eeeee7;
+  --instrument-deck: #f7f7f2;
+  --instrument-paper: #fdfdf9;
+  --instrument-gold: #c9933c;
+  --instrument-highlight: #efe2c7;
+  --instrument-face: Bahnschrift, "MiSans", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  --ink: var(--instrument-ink);
+  --muted: var(--instrument-muted);
+  --accent: #5a4828;
+  --pine: var(--accent);
+  --soft: #e2e3d9;
+  --sheet: var(--instrument-paper);
+  --paper: var(--instrument-base);
+  --border: var(--instrument-rule);
+  --proof: #dddfd6;
+  --proof-bar: var(--instrument-deck);
+  --proof-ink: var(--ink);
+  --proof-muted: var(--muted);
+  --ui-font: var(--instrument-face);
+  color-scheme: light;
+
+  body { background: var(--paper); color: var(--ink); font-family: var(--ui-font); }
+  .topbar {
+    height: 65px; padding-inline: clamp(14px, 1.85vw, 32px); gap: clamp(13px, 2vw, 30px);
+    border: 0; border-bottom: 1px solid var(--ink); background: var(--instrument-deck);
+  }
+  .brand, .brand[href]:hover { color: var(--ink); }
+  .brand { gap: 8px; }
+  .brand-mark { filter: grayscale(1) contrast(1.6); }
+  .brand strong { font: 600 22px/1 var(--instrument-face); letter-spacing: -.045em; }
+  .project-control { border-color: var(--border); }
+  .project-picker {
+    font: 600 clamp(20px, 2.15vw, 32px)/1.18 var(--instrument-face);
+    letter-spacing: -.025em; border-radius: 1px;
+  }
+  .share-button, .compile-button, .visual-apply, #review-panel #review-submit {
+    border: 1px solid var(--ink); border-radius: 1px; color: #fff; background: var(--ink);
+  }
+  .share-button:hover:enabled, .compile-button:hover:enabled,
+  .visual-apply:hover:enabled, #review-panel #review-submit:hover:enabled {
+    color: #fff; background: #43483e;
+  }
+  .share-button, .compile-button { position: relative; }
+  .compile-button::before {
+    content: ""; width: 4px; height: 4px; background: #efbe69; flex: none;
+  }
+  :is(.icon-button, .save-button, .menu-trigger, .command-menu summary, .rail-button,
+      .tree-file-more, .mobile-tabs button, .zoom-label, .sync-actions button) { border-radius: 1px; }
+  .command-shelf { border-color: var(--border); background: var(--instrument-base); }
+  .command-menu summary, .menu-trigger, .rail-button, .icon-button, .save-button { color: var(--ink); }
+  .rail-button:hover:enabled, .icon-button:hover:enabled, a.icon-button:hover[href],
+  .zoom-label:hover:enabled, .icon-button[aria-expanded=true], .tree-file-more:hover {
+    color: var(--ink); background: var(--soft);
+  }
+  .rail-button[aria-expanded=true] { color: var(--ink); background: var(--instrument-highlight); }
+  .menu, #online-members > ul {
+    border: 1px solid #a6aa9b; border-top: 2px solid var(--ink);
+    border-radius: 0; background: var(--sheet); box-shadow: 3px 5px 0 #333b2c12, 0 10px 25px #25282514;
+  }
+  .menu button { border-radius: 0; }
+  .menu button.selected, .menu button[aria-checked=true] { color: var(--ink); background: var(--instrument-highlight); }
+
+  .files-pane { background: var(--instrument-base); }
+  .files-pane .panel-title, .editor-tabbar, .proof-heading {
+    min-height: 48px; background-color: var(--instrument-deck); border-color: var(--border);
+  }
+  .files-pane .panel-title h2, .proof-heading h2 {
+    font: 650 14px/1.35 var(--instrument-face); letter-spacing: .025em;
+  }
+  .files-pane .panel-title h2, .proof-heading h2, .editor-tab { color: var(--ink); }
+  .file-tree { padding-top: 7px; }
+  .tree-row.file, .editor-tab, .page-counter, .cursor-info {
+    font-family: var(--code-font); font-variant-numeric: tabular-nums;
+  }
+  .tree-row, .outline-row { color: var(--ink); }
+  .tree-row svg, .tree-row.file svg, .editor-tab svg { color: #565c52; }
+  .tree-row:hover, .outline-row:hover, .outline-title:hover { background: var(--soft); }
+  .tree-file-line:has([aria-current=page]) { background: var(--instrument-highlight); }
+  .tree-row[aria-current=page] {
+    color: var(--ink); font-weight: 650; background: var(--instrument-highlight);
+    box-shadow: inset 3px 0 var(--instrument-gold);
+  }
+  .tree-row[aria-current=page] svg { color: var(--ink); }
+  .outline { border-color: var(--border); }
+  .outline-title { background: var(--instrument-deck); color: var(--ink); }
+  .outline-mark { color: var(--muted); }
+  #active-filename { font: 600 14px/1.4 var(--code-font); }
+  #main-tag { color: var(--muted); border-color: var(--border); border-radius: 0; }
+  #dirty-dot { background: #a76613; }
+  .mode-switch {
+    padding: 3px; border: 1px solid var(--border); border-radius: 1px; background: transparent;
+  }
+  .mode-switch::before { border-radius: 0; background: var(--ink); }
+  .mode-switch button { border-radius: 0; color: var(--muted); }
+  .mode-switch button[aria-pressed=true] { color: #fff; }
+  .editor-pane, .code-stack, .source-input.review-source, #review-markup, #visual-editor { background: var(--sheet); }
+  .gutter {
+    background: linear-gradient(to right, var(--instrument-deck) calc(100% - 4px), var(--sheet) 0);
+    color: #666d61;
+  }
+  .source-highlight, #visual-editor, .visual-title, .visual-heading { color: var(--ink); }
+  #active-line { background: #efece1; }
+  .source-input { caret-color: #383d34; }
+  .source-input::selection { background: #e3b65f65; }
+  .tok-cmd { color: #805420; }
+  .tok-brace { color: #62635a; }
+  .tok-arg { color: #265866; }
+  .tok-comment { color: #637166; }
+  .tok-math { color: #704e66; }
+  .editor-tools, .preview-tools, .find-bar {
+    color: var(--ink); background: var(--instrument-deck); border-color: var(--border);
+  }
+  .editor-tools, .preview-tools { min-height: 44px; }
+  .tool-group, .preview-tools :is(.zoom-group, .sync-actions) { border-color: var(--border); }
+  .preview-tools .icon-button, .preview-tools .zoom-label, .preview-tools .sync-actions button,
+  .editor-tools .icon-button, .files-pane .icon-button { color: var(--ink); }
+  .preview-tools :is(.icon-button:hover:enabled, .zoom-label:hover:enabled, a.icon-button:hover[href],
+      .icon-button[aria-expanded=true], .sync-actions button:hover), #visual-references button:hover:enabled {
+    background: var(--soft); color: var(--ink);
+  }
+  #pane-divider { background: #e4e5da; border-color: var(--border); }
+  #pane-divider:hover, #pane-divider:focus-visible, .workspace[data-resizing] #pane-divider { background: #d3b784; }
+  .split-tools .sync-actions {
+    border-radius: 1px; background: var(--instrument-deck); border-color: #a4a99b; box-shadow: 2px 2px 0 #30362716;
+  }
+  .split-tools .sync-actions button:hover { color: var(--ink); background: var(--instrument-highlight); }
+
+  /* The marks stay on the proof housing, clear of the rendered page. */
+  .proof-heading {
+    justify-content: space-between;
+    background-image: linear-gradient(to right, var(--border), transparent 70%);
+    background-size: 100% 1px; background-repeat: no-repeat; background-position: left bottom;
+  }
+  .proof-heading::after {
+    content: ""; width: 48px; height: 6px;
+    background: repeating-linear-gradient(90deg, #7c8376 0 1px, transparent 1px 6px);
+  }
+  .proof-heading h2 svg { color: var(--ink); }
+  .pdf-stage {
+    background-color: var(--proof);
+    background-image: radial-gradient(circle, #bcc1b5 .7px, transparent .85px);
+    background-size: 12px 12px;
+  }
+  .pdf-sheet { box-shadow: 0 0 0 1px #bcc2b5, 1px 4px 9px #2a322821; }
+  .empty-preview { gap: 7px; color: var(--muted); }
+  .empty-preview strong { font: 600 21px/1.3 var(--instrument-face); color: var(--ink); }
+  .paper-icon {
+    position: relative; display: grid; place-items: center; width: 76px; height: 86px;
+    margin: 0 0 10px; color: #52594e; border: 1px solid #b4bcad;
+    background: linear-gradient(138deg, #ffffffb0, #e2e6dce6 75%, #f2f3eccc);
+    box-shadow: inset 0 0 0 3px #f9faf476, 3px 3px 0 -1px #d7dbcf, 3px 3px #adb4a5, 2px 7px 9px #2b362c12;
+  }
+  .paper-icon::before {
+    content: ""; position: absolute; top: 7px; left: 7px; width: 8px; height: 3px; background: var(--instrument-gold);
+  }
+  .paper-icon::after {
+    content: ""; position: absolute; inset: 16px 11px; border: 1px solid #aeb8aa; border-radius: 50%;
+    box-shadow: inset 0 0 0 3px #e6eae0, inset 0 0 0 4px #c3cbbe;
+  }
+  .paper-icon svg { width: 21px; height: 21px; color: inherit; z-index: 1; }
+  #pdf-page, #pdf-fallback { color-scheme: light; }
+  .statusbar { color: var(--muted); background: var(--instrument-base); border-color: #a9ad9e; }
+  .preview-tools :focus-visible, .mobile-tabs button:focus-visible { outline-color: #795b28; }
+  .mobile-tabs { background: var(--instrument-base); }
+  .mobile-tabs button[aria-pressed=true] { color: var(--ink); border-bottom-color: var(--instrument-gold); }
+
+  #comments-panel, #review-panel, #log-drawer, .visual-inspector { background: var(--sheet); }
+  .comments-header, .review-heading, #log-drawer .panel-title, .visual-inspector {
+    background: var(--instrument-base); border-color: var(--border);
+  }
+  #comments-panel textarea, .visual-field, .visual-key-list, #visual-insert-reference, .find-bar input,
+  .visual-cancel, .copy-field button { background: var(--sheet); color: var(--ink); border-radius: 1px; border-color: #aeb1a3; }
+  .visual-text[contenteditable="plaintext-only"] { caret-color: var(--ink); }
+  .visual-object:is([data-kind=citation],[data-kind=reference]) { color: #34575c; text-decoration-color: #728d88; }
+  .visual-object:hover, .visual-key-choice:hover, .visual-key-choice[aria-selected=true],
+  #review-panel button[aria-pressed=true], #comment-selection.has-quote, .comment-heading [data-action=locate] {
+    background: var(--instrument-highlight); color: var(--ink); border-color: var(--instrument-gold);
+  }
+  .visual-raw:not(.visual-literal) { color: var(--muted); background: var(--instrument-deck); border-color: var(--border); }
+  .visual-field:focus { outline-color: var(--accent); border-color: var(--accent); }
+  .visual-inspector-title, .visual-key-choice { color: var(--ink); }
+  .comments-header, .review-heading { box-shadow: inset 3px 0 var(--instrument-gold); }
+  #comments-close:hover, #review-panel button:hover:enabled { background: var(--soft); color: var(--ink); }
+  #review-markup del, .review-removed { color: #8f3837; background: #f6e6e2; }
+  #review-markup ins, .review-inserted { color: #2d604c; background: #dfede3; }
+  .draft-bar { background: #f6e9ce; color: #614a20; }
+  .synctex-location { background: #f3ba4640; border-color: #a46a15; }
+  .toast { color: #fff; background: var(--ink); border-radius: 1px; }
+  dialog {
+    color: var(--ink); border: 1px solid #a6ab9c; border-top: 3px solid var(--ink);
+    border-radius: 0; background: var(--instrument-paper); box-shadow: 4px 5px 0 #2d352816, 0 18px 48px #31372a24;
+  }
+  dialog::backdrop { background: #373b334f; }
+  .dialog-header { background: var(--instrument-deck); border-color: var(--border); }
+  .dialog-header h2 { font: 600 21px/1.3 var(--instrument-face); }
+  dialog :is(input, select), #main-form select, dialog .secondary-button {
+    color: var(--ink); background-color: var(--sheet); border-color: #aeb1a3; border-radius: 1px;
+  }
+  dialog .primary-button { background: var(--ink); border-radius: 1px; }
+  dialog .primary-button:hover:enabled { background: #43483e; }
+  dialog .secondary-button:hover:enabled { background: var(--soft); }
+  #tree-file-dialog [data-action=delete] { background: #92403e; }
+  #tree-file-dialog [data-action=delete]:hover:enabled { background: #74312f; }
+
+  @media (min-width: 1024px) and (min-height: 575px) {
+    body {
+      display: grid; grid-template: "mast mast" auto "rail desk" minmax(0,1fr)
+        "rail logs" auto "status status" auto / 66px minmax(0,1fr);
+    }
+    .topbar { grid-area: mast; }
+    .workspace { grid-area: desk; }
+    #log-drawer { grid-area: logs; }
+    .statusbar { grid-area: status; }
+    .command-shelf {
+      grid-area: rail; display: flex; flex-direction: column; align-items: stretch;
+      min-height: 0; gap: 13px; padding: 12px 5px 8px; border: 0; border-right: 1px solid var(--border);
+      background: #e4e6dc;
+    }
+    .app-menus, .activity-rail { flex-direction: column; align-items: stretch; gap: 3px; }
+    .app-menus :is(summary,.menu-trigger) { justify-content: center; width: 100%; padding: 0 3px; }
+    .app-menus .menu { left: calc(100% + 6px); top: 0; }
+    .activity-rail { padding: 10px 0 0; border: 0; border-top: 1px solid #aeb3a4; }
+    .rail-button {
+      flex-direction: column; min-height: 48px; padding: 5px 0; color: #4c5348; gap: 3px; font-size: 11px;
+    }
+    .rail-button svg { width: 18px; height: 18px; }
+    .rail-button[aria-expanded=true] {
+      color: var(--ink); background: #f7f7ef; box-shadow: inset 2px 0 var(--instrument-gold);
+    }
+    .rail-settings { margin: auto 0 0; }
+    .files-pane .panel-title { padding-inline: 10px; }
+  }
+  @media (max-width: 770px) {
+    .topbar { height: 52px; padding-inline: 9px; gap: 6px; }
+    .project-picker { font-size: clamp(16px, 3.8vw, 22px); }
+    .command-shelf { gap: 4px; padding-inline: 5px; }
+    .rail-button { gap: 3px; padding-inline: 4px; }
+    .files-pane .panel-title, .editor-tabbar, .proof-heading { min-height: 42px; }
+    .proof-heading::after { width: 30px; }
+    .editor-tools, .preview-tools { min-height: 40px; }
+    .proof-heading h2 { font-size: 14px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: rhine-dialog-access 300ms cubic-bezier(.22,1,.36,1); }
+    .menu:not([hidden]), .command-menu[open] > .menu { animation: rhine-panel-access 180ms ease-out; }
+    :is(#comments-panel, #review-panel, #log-drawer):not([hidden]) { animation: rhine-panel-access 180ms ease-out; }
+    .mode-switch::before { transition: transform 180ms cubic-bezier(.2,.8,.2,1); }
+    .tree-file-line:has([aria-current=page]) .tree-row.file svg { animation: rhine-file-read 260ms ease-out; }
+  }
+}
+
+@keyframes rhine-dialog-access {
+  from { opacity: .2; translate: 0 12px; }
+  to { opacity: 1; translate: 0; }
+}
+@keyframes rhine-panel-access {
+  from { opacity: .4; translate: 0 6px; }
+  to { opacity: 1; translate: 0; }
+}
+@keyframes rhine-file-read {
+  from { translate: 0 2px; opacity: .5; }
+  to { translate: 0; opacity: 1; }
+}

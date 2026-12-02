@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { compileProject, usesEcBitmapFonts } from '../compiler.mjs';
+import { additionalMissingStyles, dependencyInstallHint, literalDependencies } from '../tex-dependencies.mjs';
 
 test('warns only for embedded EC/TC bitmaps in the pdfLaTeX font footer', () => {
   const summary = '\nOutput written on main.pdf (1 page, 14000 bytes).';
@@ -103,4 +104,59 @@ test('reports a missing style as the primary build error with its source locatio
   assert.match(first.message, /安装包含该文件的宏包/);
   if (result.engineVersion?.includes('MiKTeX')) assert.match(first.message, /MiKTeX Console/);
   assert.match(result.log, /LaTeX Error:\s*File .*qm-test-missing-style\.sty/);
+});
+
+test('diagnoses sibling dependencies in a project class without listing local, optional or unrelated files', async t => {
+  const result = await manuscript(t, {
+    'paper/main.tex': '\\documentclass{qm-class-fixture}\n\\begin{document}Text.\\end{document}',
+    'qm-class-fixture.cls': '\\ProvidesClass{qm-class-fixture}\n\\LoadClass{article}\n' +
+      '\\RequirePackage{qm-fixture-first,qm-fixture-second,amsmath,qm-fixture-local}\n' +
+      '% \\RequirePackage{qm-fixture-comment}\n' +
+      '\\iffalse\\RequirePackage{qm-fixture-inactive}\\fi\n' +
+      '\\IfFileExists{qm-fixture-optional.sty}{\\RequirePackage{qm-fixture-optional}}{}\n',
+    'qm-fixture-local.sty': '\\ProvidesPackage{qm-fixture-local}\n\\RequirePackage{qm-fixture-nested}',
+    'other.tex': '\\documentclass{article}\\usepackage{qm-fixture-unrelated}',
+  }, 'pdflatex', 'paper/main.tex');
+  assert.equal(result.ok, false, result.log);
+  assert.match(result.errors[0].message, /缺少 LaTeX 依赖文件 qm-fixture-first.sty/);
+  assert.match(result.errors[0].message, /qm-fixture-second\.sty/);
+  assert.match(result.errors[0].message, /qm-fixture-nested\.sty/);
+  assert.doesNotMatch(result.errors[0].message, /qm-fixture-(?:local|inactive|comment|optional|unrelated)|amsmath/);
+});
+
+test('only recommends an installation command for a verified provider and distribution', () => {
+  assert.match(dependencyInstallHint(['makecell.sty'], 'texlive'), /tlmgr install makecell/);
+  assert.match(dependencyInstallHint(['makecell.sty'], 'miktex'), /miktex packages install makecell/);
+  assert.doesNotMatch(dependencyInstallHint(['custom.sty'], 'texlive'), /tlmgr install/);
+  const files = ['stfloats.sty', 'array.sty', 'dcolumn.sty', 'makecell.sty', 'custom.sty'];
+  const tl = dependencyInstallHint(files, 'texlive');
+  assert.match(tl, /tlmgr install sttools tools makecell。/);
+  assert.match(tl, /tlmgr search --global --file "\/custom\\\.sty\$"/);
+  const mik = dependencyInstallHint(files, 'miktex');
+  assert.match(mik, /miktex packages install sttools latex-tools makecell。/);
+  assert.match(mik, /查询 custom\.sty/);
+  assert.doesNotMatch(dependencyInstallHint(['makecell.sty'], null), /tlmgr install|miktex packages install/);
+});
+
+test('parses literal preamble imports but ignores example files, macro bodies and font fallbacks', () => {
+  const source = [
+    '\\newif\\ifshow\\ifshow\\RequirePackage{qm-unused}\\fi',
+    '\\newcommand{\\example}{\\usepackage{qm-unused}}',
+    '\\begin{filecontents*}{example.tex}', '\\usepackage{qm-unused}', '\\end{filecontents*}',
+    '\\RequirePackage[%', 'margin={1cm,2cm}', ']{geometry}',
+    '\\file_if_exist:nTF { a.sty } {\\RequirePackage{a}} {\\RequirePackage{b}}',
+    '\\RequirePackage{booktabs,makecell}\\input{setup/nested}',
+    '\\begin{document}\\verb|\\usepackage{qm-unused}|',
+  ].join('\n');
+  assert.deepEqual(literalDependencies(source), ['geometry.sty', 'booktabs.sty', 'makecell.sty', 'setup/nested.tex']);
+});
+
+test('an absent matching locator leaves only the dependency reported by TeX', async t => {
+  const workDir = await mkdtemp(path.join(tmpdir(), 'quillmere-locator-'));
+  t.after(() => rm(workDir, {recursive:true, force:true}));
+  await writeFile(path.join(workDir, 'main.tex'), '\\usepackage{first,second}');
+  const extra = await additionalMissingStyles({executable:path.join(workDir, 'bin', 'xelatex'),
+    engine:'xelatex', workDir, projectRoot:workDir, main:'main.tex', environment:process.env,
+    deadline:Date.now() + 1500}, 'first.sty', 'main.tex');
+  assert.deepEqual(extra, []);
 });

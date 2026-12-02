@@ -88,8 +88,12 @@ def verify(archive, work, playwright):
             assert path.parts[0] == "Quillmere" and ".." not in path.parts and not path.drive, file
             assert not set(path.parts[1:2]) & {"data", ".git", ".env", "benchmark", "test"}, file
         required = ("Quillmere.cmd", "runtime/node.exe", "runtime/LICENSE", "portable.json", "使用说明.txt", "templates.json",
+                    "Check-CAS.cmd", "scripts/check-cas.ps1", "scripts/cas-packages.json", "tex-dependencies.mjs",
+                    "public/rhine-home.css", "public/rhine-editor.css", "public/rhine-cartridge.svg",
+                    "public/rhine-archive.js", "public/rhine-readouts.js",
                     "public/vendor/katex/LICENSE", "node_modules/pdfjs-dist/build/pdf.mjs")
-        assert all("Quillmere/" + item in names for item in required)
+        missing = [item for item in required if "Quillmere/" + item not in names]
+        assert not missing, f"Missing application files: {missing}"
         template_index = package.read("Quillmere/templates.json")
         assert len(template_index) < 1024 * 1024
         assert json.loads(template_index)["templates"]
@@ -113,6 +117,11 @@ def verify(archive, work, playwright):
             page.goto(url)
             expect(page.get_by_role("heading", name="我的项目")).to_be_visible()
             expect(page.locator("#project-list .project-link")).to_have_text(["研究笔记"])
+            theme = page.get_by_role("combobox", name="界面主题")
+            theme.select_option("rhine")
+            expect(page.locator("#rhine-title")).to_have_text("研究笔记")
+            expect(page.locator(".rhine-item")).to_be_visible()
+            theme.select_option("paper")
             page.get_by_role("button", name="模板库", exact=True).click()
             page.locator("#template-search").fill("IEEEtran")
             expect(page.locator('[data-template-id="ieee-journal"]')).to_be_visible()

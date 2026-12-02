@@ -12,7 +12,7 @@ A local LaTeX editor with visual editing, PDF preview and collaborative review.<
 
 Quillmere 把源码、可视化编辑和 PDF 放在同一个浏览器窗口里。可以从随附的中文论文开始，也可以把已有的 Overleaf 项目带回本机。论文以普通文件保存，排版交给你安装的 TeX 发行版。
 
-在项目首页或编辑器点半明半暗的圆形图标，可选「纸上书房」「暗影书库」或「跟随系统」。浏览器会记住选择，PDF 始终显示论文原本的配色。[纸上书房实机图](docs/design-preview/atelier/visual.png) · [暗影书库实机图](docs/design-preview/shadow/visual.png)
+在项目首页或编辑器点半明半暗的圆形图标，可选「纸上书房」「暗影书库」「莱茵档案」或「跟随系统」。浏览器会记住选择，PDF 始终显示论文原本的配色。[纸上书房实机图](docs/design-preview/atelier/visual.png) · [暗影书库实机图](docs/design-preview/shadow/visual.png) · [莱茵档案实机图](docs/design-preview/rhine/library.png)
 
 ## 快速开始
 
@@ -21,6 +21,8 @@ Quillmere 把源码、可视化编辑和 PDF 放在同一个浏览器窗口里�
 3. 点开「研究笔记」开始写作。要编译 PDF，请先安装 **MiKTeX 或 TeX Live**，将所需引擎加入 PATH，再按 **`Ctrl+Enter`**。中文示例使用 XeLaTeX、`ctex` 和 Fandol 字体。[MiKTeX 下载](https://miktex.org/download) · [TeX Live](https://tug.org/texlive/)
 
 Windows 发行版将论文保存在 `%LOCALAPPDATA%\Quillmere\data`，以后换用新版程序也可继续打开。[数据存储与备份](docs/guide.zh-CN.md#数据与代码)
+
+使用 Elsevier CAS 模板时，若编译提示缺少 `makecell.sty` 等文件，可在运行 Quillmere 的 Windows 电脑上双击发行包中的 `Check-CAS.cmd`。它会列出缺少的宏包，经你确认后安装，再编译单栏、双栏和参考文献样稿。使用旧版也可单独下载工具，全部解压后运行。[下载 CAS 检查工具（ZIP）](https://github.com/wbx1220/Quillmere/releases/download/v0.3.1/Quillmere-CAS-Check-Windows.zip)
 
 ## 从期刊或会议模板开始
 
@@ -44,7 +46,7 @@ Windows 发行版将论文保存在 `%LOCALAPPDATA%\Quillmere\data`，以后换�
 
 在编辑器的文件栏点「上传文件」，可将单个 `.tex`、`.bib`、`.sty` 或图片直接加到当前项目，也可以一次上传多个文件。右键点击文件或点文件名旁的「…」可下载原件，项目发起人也可在这里重命名或删除文件。章节改名后，记得更新正文里引用它的路径。
 
-首页按最近修改时间排列项目。点论文名称继续写，点行末的「…」可重命名、复制、归档或移入回收站。副本独立保存源码和编译设置。误删后，在「回收站」点「恢复」即可找回原稿和原来的链接。
+首页按最近修改时间排列项目。「莱茵档案」中，鼠标移到卡匣上即可查看论文名、主文档和最近编辑时间，点击卡匣就能继续写。项目资料旁的「…」可重命名、复制、归档或移入回收站。纸上书房和暗影书库把这些操作放在项目列表的行末。副本独立保存源码和编译设置。误删后，在「回收站」点「恢复」即可找回原稿和原来的链接。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/design-preview/shadow/library.png">

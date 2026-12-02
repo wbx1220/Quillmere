@@ -2,6 +2,7 @@ export function createPreview() {
   const $ = id => document.getElementById(id);
   const stage = $('pdf-stage'), host = $('pdf-page'), fallback = $('pdf-fallback');
   const download = $('download');
+  const picker = $('page-picker'), pageInput = $('page-number');
   let library, documentTask, pdf, version, onSource;
   let sheets = [], page = 1, zoom = null, available = 0;
   let generation = 0, layoutVersion = 0, frame = 0, pinnedTop = null;
@@ -11,6 +12,12 @@ export function createPreview() {
   function updateControls() {
     const count = sheets.length;
     $('page-counter').textContent = count ? page + ' / ' + count : '— / —';
+    picker.disabled = count < 2;
+    picker.setAttribute('aria-label', count ? `第 ${page} 页，共 ${count} 页${count > 1 ? '，点击跳页' : ''}` : '等待 PDF');
+    pageInput.max = String(count);
+    if (!count) closePicker();
+    $('proof-pages').textContent = count ? `共 ${count} 页` : '';
+    $('proof-pages').hidden = !count;
     $('previous-page').disabled = !count || page === 1;
     $('next-page').disabled = !count || page === count;
     $('zoom-in').disabled = !count || (zoom !== null && zoom >= 3);
@@ -141,6 +148,12 @@ export function createPreview() {
     pinnedTop = stage.scrollTop;
     updateControls();
     schedule();
+  }
+
+  function closePicker(focus = false) {
+    pageInput.hidden = true;
+    picker.hidden = false;
+    if (focus) picker.focus();
   }
 
   function paintMarker(center = false) {
@@ -325,6 +338,24 @@ export function createPreview() {
   }
   $('previous-page').onclick = () => goToPage(page - 1);
   $('next-page').onclick = () => goToPage(page + 1);
+  picker.onclick = () => {
+    pageInput.value = String(page);
+    picker.hidden = true;
+    pageInput.hidden = false;
+    pageInput.focus();
+    pageInput.select();
+  };
+  $('page-jump').onsubmit = event => {
+    event.preventDefault();
+    const number = pageInput.valueAsNumber;
+    if (!Number.isInteger(number) || number < 1 || number > sheets.length) return;
+    goToPage(number);
+    closePicker(true);
+  };
+  pageInput.onblur = () => closePicker();
+  pageInput.onkeydown = event => {
+    if (event.key === 'Escape') { event.preventDefault(); closePicker(true); }
+  };
   $('zoom-in').onclick = () => changeZoom(.15);
   $('zoom-out').onclick = () => changeZoom(-.15);
   $('fit-page').onclick = () => { zoom = null; updateControls(); layout(true); };

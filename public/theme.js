@@ -2,7 +2,8 @@
 // so project changes and opening an invitation never write it into the manuscript.
 (() => {
   const key = 'quillmere.theme.v1';
-  const modes = ['paper', 'shadow', 'system'];
+  const colors = {paper:'#f7f3ea', shadow:'#09090b', rhine:'#f6f5f0'};
+  const modes = [...Object.keys(colors), 'system'];
   const system = matchMedia('(prefers-color-scheme: dark)');
   function storedPreference(fallback) {
     try {
@@ -13,14 +14,16 @@
   let preference = storedPreference('paper');
 
   function apply() {
-    const dark = preference === 'shadow' || (preference === 'system' && system.matches);
-    document.documentElement.dataset.theme = dark ? 'shadow' : 'paper';
-    document.querySelector('meta[name="theme-color"]').content = dark ? '#09090b' : '#f7f3ea';
+    const theme = preference === 'system' ? (system.matches ? 'shadow' : 'paper') : preference;
+    const changed = document.documentElement.dataset.theme !== theme;
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = colors[theme];
     const control = document.getElementById('theme-select');
     if (control) {
       control.value = preference;
       control.title = '界面主题 · ' + control.selectedOptions[0].textContent;
     }
+    if (changed) document.dispatchEvent(new Event('quillmere-theme'));
   }
 
   function choose(value) {

@@ -189,6 +189,18 @@ body:has(.workspace[data-layout="edit"]) #quick-compile { display: inline-flex; 
 .zoom-group { border-left: 1px solid #cfd6dd; padding-left: 4px; }
 .page-counter, .zoom-label { font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
 .page-counter { padding: 2px 3px; }
+.page-jump { display: inline-grid; align-items: center; margin: 0; }
+.page-jump .page-counter { min-height: 27px; color: inherit; }
+.page-jump .page-counter:disabled { opacity: 1; }
+.page-jump .page-counter:enabled:hover { text-decoration: underline; }
+#page-counter { display: inline-block; }
+#page-number { width: 5ch; min-height: 27px; padding: 0 2px; border: 1px solid currentColor; background: var(--proof-bar); color: var(--proof-ink); font: inherit; text-align: center; appearance: textfield; }
+#page-number::-webkit-inner-spin-button { appearance: none; }
+.proof-heading { gap: 8px; }
+.proof-heading h2 { flex: none; }
+#proof-target, #proof-pages { color: var(--proof-muted); font-size: 12px; white-space: nowrap; }
+#proof-target { min-width: 0; margin-inline-start: auto; overflow: hidden; text-overflow: ellipsis; font-family: var(--code-font); }
+#proof-pages { flex: none; }
 .zoom-label { border-radius: 3px; min-width: 34px; height: 27px; padding: 0 2px; }
 .pdf-stage {
   min-height: 0; flex: 1; overflow: auto; position: relative;

@@ -86,6 +86,8 @@ def verify(browser, origin, _screenshots):
     expect(sheets).to_have_count(3, timeout=30_000)
     main = colors["main.tex"]
     check_sheet(page, 1, 3, main[0])
+    expect(page.locator("#proof-target")).to_have_text("main.tex")
+    expect(page.locator("#proof-pages")).to_have_text("共 3 页")
     expect(page.locator("#previous-page")).to_be_disabled()
 
     # At a page break the bottom of one sheet and the top of the next are both on screen.
@@ -107,20 +109,43 @@ def verify(browser, origin, _screenshots):
     check_sheet(page, 2, 3, main[1])
     page.locator("#next-page").click()
     check_sheet(page, 3, 3, main[2])
+    page.locator("#previous-page").click()
+    page.locator("#page-picker").click()
+    destination = page.locator("#page-number")
+    destination.fill("3")
+    destination.press("Enter")
+    check_sheet(page, 3, 3, main[2])
 
     page.locator('.tree-row.file[title="appendix.tex"]').click()
     expect(sheets).to_have_count(1)
     check_sheet(page, 1, 1, colors["appendix.tex"][0])
+    expect(page.locator("#proof-target")).to_have_text("appendix.tex")
+    expect(page.locator("#proof-pages")).to_have_text("共 1 页")
+    expect(page.locator("#page-picker")).to_be_disabled()
     expect(page.locator("#next-page")).to_be_disabled()
     page.locator('.tree-row.file[title="main.tex"]').click()
     expect(sheets).to_have_count(3)
     wheel_to(page, 2)
     check_sheet(page, 2, 3, main[1])
+    # A theme or layout can put the scrollbar on the outer workspace. Exercise
+    # wheel input over the real preview instead of assigning the stage scrollTop.
+    for theme in ("shadow", "rhine"):
+        page.goto(f"{origin}/editor.html?project={project}&theme={theme}")
+        expect(page.locator("html")).to_have_attribute("data-theme", theme)
+        expect(sheets).to_have_count(3)
+        check_sheet(page, 1, 3, main[0])
+        wheel_to(page, 3)
+        check_sheet(page, 3, 3, main[2])
+
+    # Reopen in the editor-only mobile view before giving PDF.js a measurable pane.
     page.set_viewport_size({"width": 390, "height": 820})
+    page.reload()
     page.locator('.mobile-tabs [data-view="preview"]').click()
+    check_sheet(page, 1, 3, main[0])
     page.locator("#fit-page").click()
     wheel_to(page, 3)
     check_sheet(page, 3, 3, main[2])
+    assert page.locator("#pdf-stage").evaluate("stage => stage.scrollTop > 0")
     assert not errors, errors
     page.close()
 

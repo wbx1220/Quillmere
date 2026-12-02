@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/shadow-library.css">
   <link rel="stylesheet" href="/templates.css">
+  <link rel="stylesheet" href="/rhine-home.css">
   <script type="module">
     if (!document.documentElement.hidden) await import('/projects.js');
   </script>
@@ -43,7 +44,7 @@
     <label class="theme-switch">
       <span data-icon="appearance" aria-hidden="true"></span>
       <select id="theme-select" aria-label="界面主题">
-        <option value="paper">纸上书房</option><option value="shadow">暗影书库</option><option value="system">跟随系统</option>
+        <option value="paper">纸上书房</option><option value="shadow">暗影书库</option><option value="rhine">莱茵档案</option><option value="system">跟随系统</option>
       </select>
     </label>
     <span class="workspace-label"><span data-icon="folder"></span>本机工作区</span>
@@ -83,6 +84,34 @@
       </label>
     </div>
     <p class="action-notice" id="action-notice" role="status"></p>
+    <section class="rhine-masthead" aria-label="项目卡匣">
+      <div class="rhine-stage rhine-specimen">
+        <svg class="rhine-array" viewBox="0 0 640 300" role="group" aria-label="选择项目卡匣">
+          <defs>
+            <clipPath id="rhine-glass"><rect x="2" y="3" width="159" height="99"/></clipPath>
+            <radialGradient id="rhine-shadow"><stop stop-color="#646455" stop-opacity=".24"/><stop offset="1" stop-color="#646455" stop-opacity="0"/></radialGradient>
+          </defs>
+          <g id="rhine-plates"></g>
+        </svg>
+        <div class="rhine-browse">
+          <button type="button" id="rhine-prev" aria-label="上一个项目" disabled><span data-icon="arrowLeft"></span></button>
+          <span id="rhine-position"></span>
+          <button type="button" id="rhine-next" aria-label="下一个项目" disabled><span data-icon="arrowRight"></span></button>
+        </div>
+      </div>
+      <section id="rhine-detail" class="rhine-detail" aria-label="选中项目的资料" hidden>
+        <div class="rhine-index"><span id="rhine-serial"></span></div>
+        <h2 id="rhine-title"></h2>
+        <dl class="rhine-meta">
+          <div><dt>主文档</dt><dd id="rhine-main"></dd></div>
+          <div><dt>最近编辑</dt><dd><time id="rhine-updated"></time></dd></div>
+        </dl>
+        <div class="rhine-actions">
+          <a id="rhine-open" class="button primary">打开文稿<span data-icon="arrowRight"></span></a>
+          <div id="rhine-manage"></div>
+        </div>
+      </section>
+    </section>
     <div class="project-surface">
       <table aria-label="论文项目，按最近编辑时间排序">
         <thead><tr>

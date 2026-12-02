@@ -1,5 +1,6 @@
 import {icon, populateIcons} from './icons.js';
 import {createPreview} from './preview.js';
+import {bindRhineReadouts} from './rhine-readouts.js';
 import {compileTarget} from './compile-target.js';
 import {createEditor} from './editor.js';
 import {createTransfers} from './transfers.js';
@@ -17,6 +18,7 @@ import {bibliographyKeys, bibitemKeys, labelKeys} from './visual-model.js';
 
 populateIcons();
 const $ = id => document.getElementById(id);
+bindRhineReadouts($('active-filename'), $('page-counter'));
 const workbench = createWorkbench();
 const preview = createPreview();
 const members = createMemberPanel({root:$('share-members'), api});
@@ -158,6 +160,9 @@ function syncProof(p, {refresh = false, mainProof} = {}) {
     return p.proofLookup;
   }
   if (changed) {
+    $('proof-target').hidden = !target;
+    $('proof-target').textContent = target || '';
+    $('proof-target').title = target ? '编译入口 · ' + target : '';
     Object.assign(p,{proofTarget:target, proofEngine:p.engine, proofError:error, pdfUrl:null,
       compileOk:undefined, buildSummary:'', compiledRevision:p.revision});
     preview.reset(); showLog(); setLog(false);

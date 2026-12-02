@@ -19,6 +19,12 @@ NODE_FOLDER = f"node-{NODE_VERSION}-win-x64"
 # Official https://nodejs.org/dist/v24.21.0/SHASUMS256.txt
 NODE_ZIP_SHA256 = "158f7685b44de51f6c0df1d153526cbcd3e1bc739a8dfc607721cef75de9e541"
 ASSET = "Quillmere-Windows-x64.zip"
+REQUIRED_FILES = {
+    "Quillmere.cmd", "package.json", "package-lock.json", "templates.json", "scripts/start-quillmere.ps1",
+    "Check-CAS.cmd", "scripts/check-cas.ps1", "scripts/cas-packages.json", "tex-dependencies.mjs",
+    "public/rhine-archive.js", "public/rhine-cartridge.svg", "public/rhine-readouts.js",
+    "public/rhine-home.css", "public/rhine-editor.css",
+}
 
 
 def sha256(path):
@@ -30,14 +36,13 @@ def sha256(path):
 
 
 def copy_application(app):
-    # Take application files from the checkout, with Git's tracked inventory as
-    # the allowlist. An active local server can create transient files in public/.
+    # Required entry points and their assets must exist even in an unstaged
+    # checkout. Keep the rest restricted to Git's application inventory: the
+    # live server can create transient files in public/.
     tracked = subprocess.check_output([
-        "git", "ls-files", "-z", "--", ":(top,glob)*.mjs", "Quillmere.cmd",
-        "package.json", "package-lock.json", "templates.json", "scripts/start-quillmere.ps1",
-        "public", "examples/paper",
+        "git", "ls-files", "-z", "--", ":(top,glob)*.mjs", "public", "examples/paper",
     ], cwd=ROOT).decode("utf-8")
-    for name in filter(None, tracked.split("\0")):
+    for name in sorted(REQUIRED_FILES.union(filter(None, tracked.split("\0")))):
         source = ROOT / name
         if source.is_symlink() or not source.resolve().is_relative_to(ROOT):
             raise ValueError(f"Unexpected link in application sources: {name}")

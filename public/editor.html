@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/shadow-editor.css">
   <link rel="stylesheet" href="/tree-files.css">
+  <link rel="stylesheet" href="/rhine-editor.css">
   <script src="/vendor/ot/text-operation.js"></script>
   <script src="/vendor/ot/undo-manager.js"></script>
   <script type="module" src="/app.js"></script>
@@ -47,7 +48,7 @@
       <label class="theme-switch">
         <span data-icon="appearance" aria-hidden="true"></span>
         <select id="theme-select" aria-label="界面主题">
-          <option value="paper">纸上书房</option><option value="shadow">暗影书库</option><option value="system">跟随系统</option>
+          <option value="paper">纸上书房</option><option value="shadow">暗影书库</option><option value="rhine">莱茵档案</option><option value="system">跟随系统</option>
         </select>
       </label>
       <button id="save" class="save-button" title="保存全部文件 (Ctrl / ⌘ + S)"><span data-icon="checkCloud"></span><span id="save-label" aria-live="polite">已保存</span></button>
@@ -167,7 +168,10 @@
       </div>
     </div>
     <section class="preview-pane" aria-label="PDF 预览">
-      <div class="proof-heading"><h2><span data-icon="bookOpen"></span>PDF 校样</h2></div>
+      <div class="proof-heading">
+        <h2><span data-icon="bookOpen"></span>PDF 校样</h2>
+        <span id="proof-target" hidden></span><span id="proof-pages" hidden></span>
+      </div>
       <div class="pdf-stage" id="pdf-stage" tabindex="0" role="region" aria-label="PDF 连续预览">
         <div id="empty-preview" class="empty-preview"><span class="paper-icon" data-icon="paper"></span><strong id="preview-message">等待编译</strong><span id="preview-hint">编译当前文档后即可预览 PDF</span></div>
         <div id="pdf-page" hidden></div>
@@ -181,7 +185,10 @@
       <div class="pdf-toolbar" id="pdf-toolbar">
         <div class="toolbar-group" aria-label="页码">
           <button id="previous-page" class="icon-button" title="上一页" aria-label="上一页" disabled><span data-icon="chevronLeft"></span></button>
-          <span id="page-counter" class="page-counter">— / —</span>
+          <form id="page-jump" class="page-jump">
+            <button type="button" id="page-picker" class="page-counter" title="跳转到页" disabled><span id="page-counter">— / —</span></button>
+            <input id="page-number" type="number" min="1" step="1" inputmode="numeric" aria-label="跳转到页" required hidden>
+          </form>
           <button id="next-page" class="icon-button" title="下一页" aria-label="下一页" disabled><span data-icon="chevronRight"></span></button>
         </div>
         <div class="toolbar-group zoom-group" aria-label="缩放">
