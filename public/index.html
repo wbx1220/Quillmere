@@ -89,7 +89,12 @@
         <svg class="rhine-array" viewBox="0 0 640 300" role="group" aria-label="选择项目卡匣">
           <defs>
             <clipPath id="rhine-glass"><rect x="2" y="3" width="159" height="99"/></clipPath>
-            <radialGradient id="rhine-shadow"><stop stop-color="#646455" stop-opacity=".24"/><stop offset="1" stop-color="#646455" stop-opacity="0"/></radialGradient>
+            <g id="rhine-sides">
+              <use href="/rhine-cartridge.svg#sleeve" x="-348"/>
+              <use href="/rhine-cartridge.svg#sleeve" x="-174"/>
+              <use href="/rhine-cartridge.svg#sleeve" x="174"/>
+              <use href="/rhine-cartridge.svg#sleeve" x="348"/>
+            </g>
           </defs>
           <g id="rhine-plates"></g>
         </svg>

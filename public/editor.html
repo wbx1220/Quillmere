@@ -202,7 +202,20 @@
   </main>
   <section id="log-drawer" aria-label="编译日志" hidden>
     <div class="panel-title"><h2><span data-icon="terminal"></span>编译日志</h2><button class="icon-button" id="close-log" aria-label="关闭日志" title="关闭日志"><span data-icon="x"></span></button></div>
-    <div class="log-body"><div id="error-list"></div><pre id="log-text">尚无编译记录。</pre></div>
+    <div class="log-body">
+      <section id="dependency-panel" aria-label="缺少 LaTeX 依赖" hidden>
+        <div class="dependency-details">
+          <div class="dependency-summary">
+            <strong id="dependency-title"></strong>
+            <span id="dependency-packages"></span>
+            <span id="dependency-unknown"></span>
+          </div>
+          <div id="dependency-status" role="status"></div>
+        </div>
+        <button id="dependency-install" type="button" class="compile-button owner-only" aria-describedby="dependency-status" hidden disabled>一键安装并重新编译</button>
+      </section>
+      <div id="error-list"></div><pre id="log-text">尚无编译记录。</pre>
+    </div>
   </section>
   <footer class="statusbar">
     <span class="compile-status" id="compile-status" role="status"></span>

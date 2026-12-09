@@ -89,6 +89,7 @@ def verify(archive, work, playwright):
             assert not set(path.parts[1:2]) & {"data", ".git", ".env", "benchmark", "test"}, file
         required = ("Quillmere.cmd", "runtime/node.exe", "runtime/LICENSE", "portable.json", "使用说明.txt", "templates.json",
                     "Check-CAS.cmd", "scripts/check-cas.ps1", "scripts/cas-packages.json", "tex-dependencies.mjs",
+                    "scripts/tex-packages.json", "tex-install.mjs",
                     "public/rhine-home.css", "public/rhine-editor.css", "public/rhine-cartridge.svg",
                     "public/rhine-archive.js", "public/rhine-readouts.js",
                     "public/vendor/katex/LICENSE", "node_modules/pdfjs-dist/build/pdf.mjs")

@@ -2,12 +2,30 @@ import { execFile } from 'node:child_process';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import packageIndex from './scripts/cas-packages.json' with {type:'json'};
+import casIndex from './scripts/cas-packages.json' with {type:'json'};
+import packageIndex from './scripts/tex-packages.json' with {type:'json'};
 
 const runFile = promisify(execFile);
 const maxFiles = 24, maxNames = 80, maxSourceBytes = 512 * 1024;
 const simpleFile = /^[a-z0-9][a-z0-9_.-]{0,100}$/i;
 const providers = new Map(packageIndex.flatMap(entry => entry.files.map(file => [file, entry])));
+for (const entry of casIndex) {
+  const provider = {texlive:entry.texlive, miktex:entry.miktex ?? entry.texlive};
+  for (const file of entry.files) providers.set(file, provider);
+}
+
+// Only package IDs recorded in the bundled distribution manifests are eligible.
+// In particular, a template-supplied file name is never a package-manager argument.
+export function resolveDependencies(files, distribution) {
+  const packages = new Set(), unknown = [];
+  for (const file of files) {
+    const provider = providers.get(file);
+    const id = distribution === 'miktex' || distribution === 'texlive' ? provider?.[distribution] : null;
+    if (id && /^[a-z0-9][a-z0-9_-]*$/.test(id) && simpleFile.test(file)) packages.add(id);
+    else unknown.push(file);
+  }
+  return {files, distribution, packages:[...packages], unknown};
+}
 const commands = new Map([
   ['documentclass', '.cls'], ['LoadClass', '.cls'], ['LoadClassWithOptions', '.cls'],
   ['RequirePackage', '.sty'], ['RequirePackageWithOptions', '.sty'], ['usepackage', '.sty'],
@@ -63,11 +81,11 @@ export function literalDependencies(source) {
 // Run the chosen distribution's own read-only locator. kpsewhich returns a
 // nonzero exit when any requested name is absent. A known kernel file is the
 // control that distinguishes this from a broken or unavailable file index.
-async function locate(names, {executable, engine, workDir, environment, deadline}) {
+export async function locateDependencies(names, {executable, engine, workDir, environment, deadline}) {
   const timeout = Math.min(3500, deadline - Date.now());
   if (timeout < 1) return null;
   const lookup = path.join(path.dirname(executable), process.platform === 'win32' ? 'kpsewhich.exe' : 'kpsewhich');
-  const flags = ['-no-mktex=tex', '-progname=' + engine, '-format=tex', 'latex.ltx', ...names];
+  const flags = ['-no-mktex=tex', '-progname=' + engine, 'latex.ltx', ...names];
   let output;
   try {
     ({stdout:output} = await runFile(lookup, flags, {cwd:workDir, env:environment, timeout, windowsHide:true, maxBuffer:256 * 1024}));
@@ -78,7 +96,7 @@ async function locate(names, {executable, engine, workDir, environment, deadline
   const files = new Map();
   for (const result of output.trim().split(/\r?\n/).filter(Boolean)) {
     const file = path.resolve(workDir, result);
-    files.set(path.basename(file).toLowerCase(), file);
+    if ((await stat(file).catch(() => null))?.isFile()) files.set(path.basename(file).toLowerCase(), file);
   }
   return files.has('latex.ltx') ? files : null;
 }
@@ -88,8 +106,9 @@ export async function additionalMissingStyles(options, firstMissing, reportedFil
   const queue = [path.join(projectRoot, main)], visited = new Set(), names = new Set();
   const roots = [...new Set([workDir, projectRoot])];
   const failingClass = path.basename(reportedFile);
+  let needsTypewriter = false;
   if (/\.(?:sty|cls)$/i.test(failingClass) && simpleFile.test(failingClass)) {
-    const resolved = await locate([failingClass], options);
+    const resolved = await locateDependencies([failingClass], options);
     if (resolved?.has(failingClass.toLowerCase())) queue.push(resolved.get(failingClass.toLowerCase()));
   }
   while (queue.length && visited.size < maxFiles && names.size < maxNames && Date.now() < options.deadline) {
@@ -98,7 +117,9 @@ export async function additionalMissingStyles(options, firstMissing, reportedFil
     visited.add(file);
     const info = await stat(file);
     if (!info.isFile() || info.size > maxSourceBytes) continue;
-    for (const name of new Set(literalDependencies(await readFile(file, 'utf8')))) {
+    const source = await readFile(file, 'utf8');
+    if (file.endsWith('.tex') && /\\(?:texttt|ttfamily)\b/.test(source.replace(/%[^\r\n]*/g, ''))) needsTypewriter = true;
+    for (const name of new Set(literalDependencies(source))) {
       let local;
       for (const root of roots) {
         const candidate = path.join(root, name);
@@ -109,27 +130,37 @@ export async function additionalMissingStyles(options, firstMissing, reportedFil
       if (names.size >= maxNames) break;
     }
   }
+  // The standard times package selects Courier for OT1 typewriter text.
+  // ICML and other proceedings can load it from their own style files.
+  if (options.engine === 'pdflatex' && needsTypewriter && names.has('times.sty') && !names.has('fontenc.sty')) {
+    names.add('pcrr7t.tfm');
+  }
   names.delete(firstMissing);
-  if (!names.size) return [];
-  const resolved = await locate([...names], options);
-  return resolved ? [...names].filter(name => !resolved.has(name.toLowerCase())) : [];
+  // CAS uses inconsolata when available, which can load upquote at begin-document.
+  const cas = [...visited].some(file => /^cas-(?:sc|dc)\.cls$/i.test(path.basename(file)));
+  const conditional = cas ? casIndex.filter(entry => entry.whenPresent) : [];
+  if (!names.size && !conditional.length) return [];
+  const lookups = conditional.flatMap(entry => [entry.whenPresent, ...entry.files]);
+  const resolved = await locateDependencies([...names, ...lookups], options);
+  if (!resolved) return [];
+  for (const entry of conditional) {
+    if (resolved.has(entry.whenPresent.toLowerCase())) {
+      for (const file of entry.files) if (file !== firstMissing) names.add(file);
+    }
+  }
+  return [...names].filter(name => !resolved.has(name.toLowerCase()));
 }
 
 export function dependencyInstallHint(files, distribution) {
   const manager = distribution === 'miktex' ? 'MiKTeX Console 的「Packages」' :
     distribution === 'texlive' ? 'TeX Live Manager' : '本机 TeX 发行版的宏包管理器';
-  let hint = '若它随项目提供，请检查文件和引用路径。若它由 TeX 发行版提供，请在' + manager + '中安装包含该文件的宏包后重编。';
+  let hint = '若文件随项目提供，请检查文件和引用路径。若由 TeX 发行版提供，请在 ' + manager + ' 中安装包含该文件的宏包后重编。';
   if (distribution !== 'texlive' && distribution !== 'miktex') return hint;
-  const packages = new Set();
-  let unknown;
-  for (const file of files) {
-    const provider = providers.get(file);
-    if (provider) packages.add(provider[distribution] ?? provider.texlive);
-    else if (!unknown && simpleFile.test(file)) unknown = file;
-  }
-  if (packages.size) {
+  const {packages, unknown:unresolved} = resolveDependencies(files, distribution);
+  const unknown = unresolved.find(name => simpleFile.test(name));
+  if (packages.length) {
     const command = distribution === 'texlive' ? 'tlmgr install' : 'miktex packages install';
-    hint += '可在编译机运行 ' + command + ' ' + [...packages].join(' ') + '。';
+    hint += '可在编译机运行 ' + command + ' ' + packages.join(' ') + '。';
   }
   if (unknown && distribution === 'texlive') {
     const pattern = '/' + unknown.replaceAll('.', '\\.') + '$';

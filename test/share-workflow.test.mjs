@@ -55,6 +55,12 @@ test('invited editors merge and retry on a project-scoped listener, then lose ac
   assert.equal((await success(guest)).id, id);
   assert.equal((await request(invite.origin + '/api/projects')).status, 403);
   assert.equal((await request(guest + '/compile', 'POST', {})).status, 403);
+  assert.equal((await request(guest + '/dependencies/install', 'POST', {})).status, 403);
+  const install = body => fetch(owner + '/dependencies/install', {
+    method:'POST', headers:{Origin:origin, 'Content-Type':'application/json'}, body:JSON.stringify(body),
+  });
+  assert.equal((await install({installId:randomUUID(), packages:['makecell']})).status, 400);
+  assert.equal((await install({installId:randomUUID()})).status, 409);
   const guestUpload = await fetch(guest + '/upload?path=guest.tex', {
     method:'POST', headers:{'Content-Type':'application/octet-stream'}, body:'Guest attachment',
   });

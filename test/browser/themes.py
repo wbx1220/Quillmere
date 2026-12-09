@@ -23,7 +23,8 @@ def verify(browser, origin, screenshots):
     context = browser.new_context(color_scheme="light", locale="zh-CN",
                                   viewport={"width": 1440, "height": 900})
     try:
-        for title in ["扩散系数记录", "实验日志", "薄膜结构的热输运测量", "非平稳信号的频谱估计", PAPER]:
+        long_title = "实验日志" * 30
+        for title in ["扩散系数记录", long_title, "薄膜结构的热输运测量", "非平稳信号的频谱估计", PAPER]:
             response = context.request.post(origin + "/api/projects", data={"name": title})
             assert response.ok, response.status
         library = context.new_page()
@@ -43,12 +44,19 @@ def verify(browser, origin, screenshots):
         expect(library.locator("#resume-project")).to_be_hidden()
         expect(library.get_by_role("table")).to_have_count(0)
         expect(library.get_by_role("heading", name="项目目录")).to_have_count(0)
-        expect(library.locator("#rhine-plates use").first).to_be_attached()
+        expect(library.locator("#rhine-plates .rhine-divider").first).to_be_attached()
         expect(library.locator("#rhine-plates .is-selected")).to_have_count(1)
         expect(library.locator("#rhine-title")).to_have_text(PAPER)
         capture(library, screenshots, "library.png")
         papers = library.locator("#rhine-plates .rhine-item")
         expect(papers).to_have_count(4)
+        # A long title in the detail panel must not move the target under the mouse.
+        papers.first.locator(".rhine-hit").hover()
+        last_tab = papers.last.locator(".rhine-hit")
+        original_y = last_tab.bounding_box()["y"]
+        last_tab.hover()
+        expect(library.locator("#rhine-title")).to_have_text(long_title)
+        assert abs(last_tab.bounding_box()["y"] - original_y) < 1
         papers.nth(1).locator(".rhine-hit").hover()
         expect(library.locator("#rhine-title")).to_have_text("非平稳信号的频谱估计")
         expect(library.locator("#rhine-serial")).to_have_text("No. 002")

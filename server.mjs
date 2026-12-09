@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { createSourceArchive } from './archive.mjs';
 import { compileProject } from './compiler.mjs';
+import { prepareInstallation, installDependencies } from './tex-install.mjs';
 import { Collaboration } from './collaboration.mjs';
 import { CommentStore } from './comments.mjs';
 import { ReviewStore } from './review.mjs';
@@ -37,6 +38,8 @@ const textExtensions = new Set(['.tex', '.bib', '.sty', '.cls', '.bst', '.def', 
 const imageTypes = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.pdf': 'application/pdf' };
 const editQueues = new Map();
 const compileQueues = new Map();
+const installQueues = new Map();
+const installOffers = new Map();
 const shareQueues = new Map();
 const pendingFileChanges = new Set();
 const port = Number(process.env.PORT ?? 4317);
@@ -240,6 +243,7 @@ async function manageProject(id, fields) {
   const record = await projectRecord(id);
   if (record[field] !== value) {
     await writeJsonAtomic(locations(id).meta, { ...record, [field]: value }, { preserveModifiedTime: true });
+    if (field === 'state') installOffers.delete(id);
     if (field === 'name') sharing.publish(id, 'project-name', { name: value });
   }
   return projectSummary(id);
@@ -356,6 +360,7 @@ async function storeSourceFile(id, filename, content, createOnly) {
   try {
     await writeFile(temp, content, { flag: 'wx' });
     await rename(temp, target);
+    installOffers.delete(id);
     if (!project.main && /\.tex$/i.test(filename)) {
       await writeJsonAtomic(locations(id).meta, {...project, main: filename});
     }
@@ -407,6 +412,7 @@ async function setMain(id, filename, requestedEngine) {
   await existingFile(source, parts, true);
   if (filename !== project.main || engine !== project.engine) {
     await writeJsonAtomic(meta, { ...project, main: filename, engine });
+    installOffers.delete(id);
   }
   return { ok: true, main: filename, engine };
 }
@@ -492,6 +498,7 @@ async function finishFileChange(id) {
   const stagedMeta = path.join(transaction, 'project.json');
   if (await infoAt(stagedMeta)) await rename(stagedMeta, meta);
   await retireFileChange(id, transaction);
+  installOffers.delete(id);
   collaboration.relocate(id, oldPath, newPath);
   for (const client of sharing.rooms.get(id) || []) {
     if (client.cursor?.path === oldPath) client.cursor = null;
@@ -569,6 +576,7 @@ async function saveUpload(id, filename, req, imagesOnly) {
 
 async function compile(id, target) {
   const p = locations(id);
+  const offer = {};
   await metadata(id);
   await directoryAt(p.output);
   const snapshot = await mkdtemp(path.join(tmpdir(), 'latex-studio-source-'));
@@ -577,16 +585,47 @@ async function compile(id, target) {
       const project = await metadata(id);
       target = await requestedTarget(project, target);
       await copyTree(p.source, snapshot);
+      installOffers.set(id, offer);
       return project;
     });
     const { engine } = project;
     const outputDir = await proofDirectory(id, target, true);
     const result = await compileProject({ sourceDir: snapshot, main: target, engine, outputDir });
     if (result.ok) await writeJsonAtomic(path.join(outputDir, 'document-main.json'), { main: target, engine });
+    if (result.dependencies?.packages.length) {
+      const prepared = await prepareInstallation(result.dependencies).catch(() => ({
+        unavailable:'无法确认编译器和包管理器的位置，请检查本机 TeX 安装。',
+      }));
+      if (installOffers.get(id) !== offer) {
+        result.dependencies.unavailable = '项目在编译期间有改动，请重新编译后检查依赖。';
+      } else if (prepared.plan) {
+        offer.plan = prepared.plan;
+        offer.installId = randomUUID();
+        result.dependencies.installId = offer.installId;
+        setTimeout(() => {
+          if (installOffers.get(id) === offer) installOffers.delete(id);
+        }, 15 * 60_000).unref();
+      } else result.dependencies.unavailable = prepared.unavailable;
+    }
     return { ...result, target, pdfUrl: await pdfUrl(project, target) };
   } finally {
+    if (!offer.installId && installOffers.get(id) === offer) installOffers.delete(id);
     await rm(snapshot, { recursive: true, force: true });
   }
+}
+
+async function installForProject(id, installId) {
+  const offer = installOffers.get(id);
+  if (!offer?.plan || offer.installId !== installId) {
+    throw problem(409, '这次缺包检查已失效，请重新编译获取最新结果。');
+  }
+  installOffers.delete(id);
+  try {
+    await installDependencies(offer.plan);
+  } catch (error) {
+    throw problem(502, error.message);
+  }
+  return {ok:true};
 }
 
 function requireType(req, accepted) {
@@ -789,7 +828,7 @@ async function handleRequest(req, res, guestListener) {
       return json(res, 200, { projects, defaultId });
     }
     if (route.startsWith('/api/')) {
-      const match = /^\/api\/projects\/([^/]+)(?:\/(copy|files|compile|pdf|source\.zip|main|images|upload|asset|share|members|events|cursor|document|ops|comments|reviews|synctex))?$/.exec(route);
+      const match = /^\/api\/projects\/([^/]+)(?:\/(copy|files|compile|dependencies\/install|pdf|source\.zip|main|images|upload|asset|share|members|events|cursor|document|ops|comments|reviews|synctex))?$/.exec(route);
       if (!match) throw problem(404, '接口不存在。');
       const [, id, action] = match;
       const p = locations(id);
@@ -890,6 +929,20 @@ async function handleRequest(req, res, guestListener) {
       }
       if (action === 'asset' && ['GET', 'HEAD'].includes(req.method)) {
         return await serveAsset(req, res, id, url.searchParams.get('path'), url.searchParams.get('download') === '1');
+      }
+      if (action === 'dependencies/install' && req.method === 'POST') {
+        if (guestListener || shared || req.headers.origin !== 'http://' + req.headers.host) {
+          throw problem(403, '请从运行 Quillmere 的本机编辑器安装宏包。');
+        }
+        const body = await readJson(req, 1024);
+        if (Object.keys(body).length !== 1 || typeof body.installId !== 'string') {
+          throw problem(400, '请使用编译日志中的安装按钮。');
+        }
+        // Package databases are shared by all projects. Recheck the offer
+        // after waiting so a subsequent save or compile cancels a stale plan.
+        const result = await serialized(compileQueues, id, () =>
+          serialized(installQueues, 'packages', () => installForProject(id, body.installId)));
+        return json(res, 200, result);
       }
       if (action === 'compile' && req.method === 'POST') {
         const body = await readJson(req);

@@ -5,14 +5,13 @@ A local LaTeX editor with visual editing, PDF preview and collaborative review.<
 
 <p align="center"><strong><a href="https://github.com/wbx1220/Quillmere/releases/latest/download/Quillmere-Windows-x64.zip">下载 Windows x64 版（ZIP）</a></strong> · <a href="https://github.com/wbx1220/Quillmere/releases/latest">版本说明</a> · <a href="docs/guide.zh-CN.md">使用指南</a></p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/design-preview/shadow/visual.png">
-  <img src="docs/design-preview/atelier/visual.png" alt="在 Quillmere 中编辑《有限采样下的信号重建》，右侧同步查看编译后的 PDF 校样">
-</picture>
+![Quillmere 的「莱茵档案」首页，编号 001 的卡匣从堆叠中抽起，右侧显示论文《有限采样下的信号重建》的主文档和最近编辑时间](docs/design-preview/rhine/library.png)
+
+<p align="center">「莱茵档案」主题 · 悬停编号查看论文信息，单击卡匣继续写作</p>
 
 Quillmere 把源码、可视化编辑和 PDF 放在同一个浏览器窗口里。可以从随附的中文论文开始，也可以把已有的 Overleaf 项目带回本机。论文以普通文件保存，排版交给你安装的 TeX 发行版。
 
-在项目首页或编辑器点半明半暗的圆形图标，可选「纸上书房」「暗影书库」「莱茵档案」或「跟随系统」。浏览器会记住选择，PDF 始终显示论文原本的配色。[纸上书房实机图](docs/design-preview/atelier/visual.png) · [暗影书库实机图](docs/design-preview/shadow/visual.png) · [莱茵档案实机图](docs/design-preview/rhine/library.png)
+在项目首页或编辑器点半明半暗的圆形图标，可选「纸上书房」「暗影书库」「莱茵档案」或「跟随系统」。浏览器会记住选择，PDF 始终显示论文原本的配色。[纸上书房实机图](docs/design-preview/atelier/visual.png) · [暗影书库实机图](docs/design-preview/shadow/visual.png) · [莱茵档案编辑器](docs/design-preview/rhine/editor.png)
 
 ## 快速开始
 
@@ -22,7 +21,7 @@ Quillmere 把源码、可视化编辑和 PDF 放在同一个浏览器窗口里�
 
 Windows 发行版将论文保存在 `%LOCALAPPDATA%\Quillmere\data`，以后换用新版程序也可继续打开。[数据存储与备份](docs/guide.zh-CN.md#数据与代码)
 
-使用 Elsevier CAS 模板时，若编译提示缺少 `makecell.sty` 等文件，可在运行 Quillmere 的 Windows 电脑上双击发行包中的 `Check-CAS.cmd`。它会列出缺少的宏包，经你确认后安装，再编译单栏、双栏和参考文献样稿。使用旧版也可单独下载工具，全部解压后运行。[下载 CAS 检查工具（ZIP）](https://github.com/wbx1220/Quillmere/releases/download/v0.3.1/Quillmere-CAS-Check-Windows.zip)
+**缺少宏包时**，先在编译日志中核对 TeX 发行版和宏包列表。如果显示「一键安装并重新编译」，点击即可调用本机的 TeX Live 或 MiKTeX，安装完成后自动保存并重编当前稿件。模板库项目、导入的 ZIP 和自己编写的论文都可以使用。若日志提示「需手动检查的文件」，请核对原始模板和引用路径。[查看宏包安装说明](docs/guide.zh-CN.md#在编译日志里补齐宏包)
 
 ## 从期刊或会议模板开始
 
@@ -35,6 +34,11 @@ Windows 发行版将论文保存在 `%LOCALAPPDATA%\Quillmere\data`，以后换�
 第一次编译前，可在项目菜单的「主文档与编译器」里核对入口文件和引擎。Quillmere 支持 pdfLaTeX、XeLaTeX 与 LuaLaTeX，并按论文需要运行 BibTeX 或 Biber。要复现已有 PDF 的排版，本机也需要相应的字体、宏包和工具版本。
 
 ## 写作与审阅
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design-preview/shadow/visual.png">
+  <img src="docs/design-preview/atelier/visual.png" alt="在 Quillmere 中编辑《有限采样下的信号重建》，右侧同步查看编译后的 PDF 校样">
+</picture>
 
 - **正文和公式。** 在源码与可视化编辑之间切换，直接修改段落、公式和引用。复杂宏与环境可切回源码编辑，两种模式共用同一份 `.tex`。
 - **主稿与附录。** 同一项目里可以放多份独立文稿。打开 `supplement.tex` 后按 `Ctrl+Enter`，就能单独编译附录。编辑章节时，Quillmere 会根据 `\input`、`\include` 或章节开头的 `% !TeX root` 找到对应入口。

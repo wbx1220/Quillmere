@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { compileProject, usesEcBitmapFonts } from '../compiler.mjs';
-import { additionalMissingStyles, dependencyInstallHint, literalDependencies } from '../tex-dependencies.mjs';
+import { compileProject, missingEngineDependency, usesEcBitmapFonts } from '../compiler.mjs';
+import { additionalMissingStyles, dependencyInstallHint, literalDependencies, resolveDependencies } from '../tex-dependencies.mjs';
 
 test('warns only for embedded EC/TC bitmaps in the pdfLaTeX font footer', () => {
   const summary = '\nOutput written on main.pdf (1 page, 14000 bytes).';
@@ -102,8 +102,40 @@ test('reports a missing style as the primary build error with its source locatio
   assert.ok([2, 3].includes(first.line), result.log);
   assert.match(first.message, /缺少 LaTeX 依赖文件 qm-test-missing-style\.sty/);
   assert.match(first.message, /安装包含该文件的宏包/);
+  assert.deepEqual(result.dependencies.unknown, ['qm-test-missing-style.sty']);
+  assert.deepEqual(result.dependencies.packages, []);
   if (result.engineVersion?.includes('MiKTeX')) assert.match(first.message, /MiKTeX Console/);
   assert.match(result.log, /LaTeX Error:\s*File .*qm-test-missing-style\.sty/);
+});
+
+test('journal and conference files resolve only to verified providers for the active distribution', () => {
+  const files = ['IEEEtran.cls', 'IEEEtran.bst', 'acmart.cls', 'llncs.cls', 'elsarticle.cls',
+    'algorithmic.sty', 'algpseudocode.sty', 'tabularx.sty', 'bm.sty', 'makecell.sty'];
+  const common = ['ieeetran', 'acmart', 'llncs', 'elsarticle', 'algorithms', 'algorithmicx'];
+  assert.deepEqual(resolveDependencies(files, 'texlive').packages, [...common, 'tools', 'makecell']);
+  assert.deepEqual(resolveDependencies(files, 'miktex').packages, [...common, 'latex-tools', 'makecell']);
+  assert.deepEqual(resolveDependencies(files, null).unknown, files);
+  const local = ['icml2026.sty', 'sections/makecell.sty', 'publisher-private.cls', 'missing.bib'];
+  assert.deepEqual(resolveDependencies(local, 'texlive').unknown, local);
+  assert.deepEqual(resolveDependencies(local, 'miktex').packages, []);
+});
+
+test('a missing TeX font metric resolves to the supplying package, ordinary font warnings do not', () => {
+  const output = './example_paper.tex:138: Font OT1/pcr/m/n/10=pcrr7t at 10.0pt not loadable: Metric (TFM) file not found.';
+  assert.equal(missingEngineDependency(output), 'pcrr7t.tfm');
+  for (const distribution of ['texlive', 'miktex']) {
+    assert.deepEqual(resolveDependencies(['pcrr7t.tfm'], distribution).packages, ['courier']);
+  }
+  assert.equal(missingEngineDependency('LaTeX Font Warning: Some font shapes were not available.'), undefined);
+});
+
+test('missing BibTeX style is diagnosed independently of the manuscript bibliography', async t => {
+  const main = bibtexPaper.replace('{plain}', '{qm-test-unpublished}');
+  const result = await manuscript(t, {'main.tex':main, 'refs.bib':bib});
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.dependencies?.unknown, ['qm-test-unpublished.bst'], result.log);
+  assert.deepEqual(result.dependencies.packages, []);
+  assert.match(result.errors[0].message, /qm-test-unpublished\.bst/);
 });
 
 test('diagnoses sibling dependencies in a project class without listing local, optional or unrelated files', async t => {

@@ -19,7 +19,7 @@ npm.cmd start
 
 在项目首页或编辑器的半明半暗圆形图标处，可以选择「纸上书房」「暗影书库」「莱茵档案」或「跟随系统」。主题偏好保存在当前浏览器，同一工作区的其他标签页也会同步切换。暗影书库使用深色源码和可视化编辑区，PDF 校样显示论文的原始配色。
 
-在「莱茵档案」首页，每个卡匣代表一篇论文，按最近编辑时间排序。将鼠标移到卡匣上，即可查看论文名、主文档和最近编辑时间，单击卡匣即可继续写作。在手机上轻点卡匣查看资料，再点「打开文稿」。可以用方向键或图下的箭头浏览所有项目，也可以直接搜索论文名。选中项目后，点资料旁的「…」即可重命名、复制或归档。开启系统的「减少动态效果」后，卡匣直接切换到选中位置。[档案首页](design-preview/rhine/library.png) · [编辑器实机图](design-preview/rhine/editor.png) · [视觉与动效参考 RhineLabWallpaper](https://github.com/LBEILC/RhineLabWallpaper/blob/main/DESIGN.md)
+在「莱茵档案」首页，每个带金色编号的卡匣代表一篇论文，按最近编辑时间排序。将鼠标悬停在编号上，对应卡匣会从堆叠中抽起，右侧显示论文名、主文档和最近编辑时间。单击卡匣即可继续写作。在手机上轻点编号查看资料，再点「打开文稿」。可以用方向键或图下的箭头浏览所有项目，也可以直接搜索论文名。选中项目后，点资料旁的「…」即可重命名、复制或归档。开启系统的「减少动态效果」后，卡匣直接切换到选中位置。[档案首页](design-preview/rhine/library.png) · [编辑器实机图](design-preview/rhine/editor.png) · [视觉与动效参考 RhineLabWallpaper](https://github.com/LBEILC/RhineLabWallpaper/blob/main/DESIGN.md)
 
 1. 首页按最近修改时间列出论文。点项目名即可继续上次的文件，也可以点「新建项目」，为新论文命名。写作时点左上角 Quillmere 可返回首页，项目菜单里也有「返回项目首页」。收藏编辑器地址可直达某篇论文。[Overleaf 项目首页与新建流程](https://docs.overleaf.com/getting-started/your-first-project)
 2. 编辑 `main.tex` 或 `sections/reconstruction.tex`。新增文件时可直接填写 `sections/results.tex` 这样的路径，用 `\input{sections/results}` 在主文档中引用。
@@ -59,7 +59,15 @@ npm.cmd start
 
 点击「使用模板」后，Quillmere 会联网下载这一份官方模板，按原目录创建新项目，选定主 `.tex` 和编译器。打开后用「编译」或 `Ctrl+Enter` 生成 PDF。若下载失败，可在同一条目上重试，也可以点击「下载模板」从官方站点获取源文件。
 
-编译使用运行 Quillmere 的电脑上的 TeX 发行版。遇到缺少 `.sty` 或 `.cls` 时，日志会保留引擎报出的首个错误，并用同一发行版检查当前稿件、项目类和样式文件中可直接识别的其他依赖。已知文件会给出对应宏包的安装命令。动态加载的依赖仍需通过实际编译验证。
+### 在编译日志里补齐宏包
+
+从模板库创建项目、导入 ZIP 和自己编写的论文使用相同的检查流程。编译找不到样式、文档类、BibTeX 样式或部分字体文件时，日志会标明出错的位置，并列出在当前稿件和相关模板中查到的其他缺件。
+
+1. 核对日志显示的发行版和待安装宏包。以 `IEEEtran.cls` 和 `IEEEtran.bst` 为例，两者只需安装一次 `ieeetran`。模板中自带的样式会优先使用。
+2. 如果 Quillmere 能确定宏包归属，并在编译器目录找到对应的包管理器和 `kpsewhich`，本机编辑器会显示「一键安装并重新编译」。点击后，Quillmere 调用 `tlmgr` 或 `miktex`，通过本机配置的软件源安装并复查文件。协作者需要由项目发起人执行这一步。
+3. 安装成功后，编辑器自动保存并重新编译。如果已经切换到另一份稿件，可以回到原稿按 `Ctrl+Enter`。如果在点击前改过稿件、编译设置或项目文件，先重新编译以更新缺件清单。
+
+「需手动检查的文件」包括无法确认宏包归属的文件。请核对模板原始 ZIP 中的文件和引用路径，例如会议自行发布的 `icml2026.sty`。动态加载的依赖可能要到下一遍编译才会出现。安装失败时，按日志提示检查镜像、发行版年份或写入权限，再重新编译。
 
 使用 Elsevier 的 `cas-sc` 或 `cas-dc` 模板时，可在 Windows 双击 `Check-CAS.cmd`。先核对它显示的 XeLaTeX 路径和发行版与编译日志一致。工具一次列出 CAS 所需的缺件，输入 `y` 后调用同一发行版的包管理器安装。随后会在临时目录实际排版两份带表格和文献的单栏、双栏样稿。两项通过后，回到自己的论文按 `Ctrl+Enter`。机器有并存的发行版时，也可以用 PowerShell 运行 `.\scripts\check-cas.ps1 -BinDirectory '你的 TeX bin 目录' -Interactive`。[Elsevier CAS 模板](https://ctan.org/pkg/els-cas-templates) · [makecell 宏包](https://ctan.org/pkg/makecell)
 

@@ -6,31 +6,43 @@ function svg(tag, attributes) {
   return node;
 }
 
-function cartridge(project, index, column, count) {
-  const pitch = Math.min(245, 600 / count);
-  const scale = Math.min(1.55, (pitch - 12) / 170);
-  const offset = column - (count - 1) / 2;
-  const x = 320 + offset * pitch - 80 * scale;
-  const y = 131 + offset * 14;
+function cartridge(project, index) {
   const item = svg('g', {class:'rhine-item', role:'button', tabindex:'0',
     'aria-label':project.name, 'aria-pressed':'false', 'aria-controls':'rhine-detail',
-    'data-index':index, transform:`translate(${x} ${y}) scale(${scale})`});
-  const frame = svg('g', {transform:'skewY(-15)'});
+    'data-index':index});
   const plate = svg('g', {class:'rhine-plate'});
   const optics = svg('g', {class:'rhine-optics'});
   const glass = svg('g', {'clip-path':'url(#rhine-glass)'});
   glass.append(svg('path', {class:'rhine-scan', d:'M0 118 110 -6', fill:'none', stroke:'#fffbed', 'stroke-width':'2'}));
   optics.append(svg('use', {href:'/rhine-cartridge.svg#optics'}), glass);
   plate.append(svg('use', {href:'/rhine-cartridge.svg#sleeve'}), optics);
-  const serial = svg('text', {class:'rhine-card-number', x:12, y:96, 'font-size':13});
+  const serial = svg('text', {class:'rhine-card-number', x:5, y:6, 'font-size':9});
   serial.textContent = String(index + 1).padStart(3, '0');
-  // A fixed hit area covers both the raised and resting positions, so moving
-  // the physical plate never interrupts a hover or steals a neighbour's hit.
-  const hit = svg('path', {class:'rhine-hit', d:'M-6 -40H166V109H-6Z', fill:'transparent'});
-  frame.append(svg('ellipse', {cx:83, cy:106, rx:99, ry:13, fill:'url(#rhine-shadow)', 'pointer-events':'none'}),
-    plate, svg('use', {href:'/rhine-cartridge.svg#pocket'}), serial, hit);
-  item.append(frame);
+  plate.append(svg('path', {class:'rhine-tab', d:'M0 -3H34L38 0V9H0Z'}), serial);
+  // Fixed numbered tabs stay reachable even when the next card is raised.
+  item.append(plate, svg('path', {class:'rhine-hit', d:'M-5 -19H40V16H-5Z'}),
+    svg('path', {class:'rhine-edge-hit', d:'M40 -15H164V3H40Z'}),
+    svg('path', {class:'rhine-face-hit', d:'M-5 -79H164V-14H-5Z'}));
   return item;
+}
+
+function fillRack(layer, projects, first, narrow) {
+  layer.ownerSVGElement.setAttribute('viewBox', narrow ? '128 0 384 300' : '0 0 640 300');
+  const rows = document.createDocumentFragment();
+  // Paint back to front, with three plain dividers between numbered sleeves.
+  const firstSlot = 1 - projects.length;
+  for (let depth = -24; depth <= 24; depth++) {
+    const row = svg('g', {transform:`translate(${237 + depth * 13} ${174 + depth * 5.5}) skewY(-18)`});
+    row.append(svg('use', {href:'#rhine-sides', 'aria-hidden':'true'}));
+    const column = (depth - firstSlot) / 4;
+    const project = Number.isInteger(column) && projects[column];
+    const slot = project ? cartridge(project, first + column)
+      : svg('use', {class:'rhine-divider', href:'/rhine-cartridge.svg#sleeve', 'aria-hidden':'true'});
+    slot.dataset.depth = depth;
+    row.append(slot);
+    rows.append(row);
+  }
+  layer.replaceChildren(rows);
 }
 
 export function bindRhineArchive({management, editorUrl, setProjectDate}) {
@@ -39,48 +51,68 @@ export function bindRhineArchive({management, editorUrl, setProjectDate}) {
   const previous = $('rhine-prev'), next = $('rhine-next');
   const narrow = matchMedia('(max-width: 640px)');
   let entries = [], current = -1, start = -1;
+  let hoverTimer;
   bindRhineReadouts($('rhine-title'), $('rhine-serial'));
 
+  function cancelHover() {
+    clearTimeout(hoverTimer);
+  }
+
   function select(index, focus = false) {
+    cancelHover();
     if (index < 0 || index >= entries.length) return;
     const count = narrow.matches ? 2 : 4;
     const first = Math.floor(index / count) * count;
     if (first !== start) {
       start = first;
-      const spread = entries.slice(first, first + count);
-      layer.replaceChildren(...spread.map((project, column) =>
-        cartridge(project, first + column, column, spread.length)));
+      fillRack(layer, entries.slice(first, first + count), first, narrow.matches);
     }
     current = index;
     const project = entries[index];
-    for (const item of layer.children) {
-      const selected = Number(item.dataset.index) === index;
+    const cards = layer.querySelectorAll('.rhine-item');
+    const active = cards[index - first];
+    for (const item of cards) {
+      const selected = item === active;
       item.setAttribute('aria-pressed', String(selected));
-      const plate = item.querySelector('.rhine-plate');
-      plate.classList.toggle('is-selected', selected);
-      plate.style.setProperty('--lift', selected ? '-32px' : '0px');
+      item.querySelector('.rhine-plate').classList.toggle('is-selected', selected);
+    }
+    const lift = [0, 19, 11, 5];
+    for (const divider of layer.querySelectorAll('.rhine-divider')) {
+      const distance = Math.abs(Number(divider.dataset.depth) - Number(active.dataset.depth));
+      divider.style.setProperty('--lift', -(lift[distance] ?? 0) + 'px');
     }
     management.closeMenu();
     detail.hidden = false;
     $('rhine-serial').textContent = 'No. ' + String(index + 1).padStart(3, '0');
-    $('rhine-title').textContent = project.name;
+    $('rhine-title').textContent = $('rhine-title').title = project.name;
     $('rhine-main').textContent = project.main || '—';
+    $('rhine-title').scrollTop = $('rhine-main').scrollTop = 0;
     setProjectDate($('rhine-updated'), project);
     $('rhine-open').href = editorUrl(project.id);
     $('rhine-manage').replaceChildren(management.rowControls(project));
     $('rhine-position').textContent = (index + 1) + ' / ' + entries.length;
     previous.disabled = index === 0;
     next.disabled = index === entries.length - 1;
-    if (focus) layer.children[index - first].focus({preventScroll:true});
+    if (focus) active.focus({preventScroll:true});
   }
 
   function fromCard(event) {
+    cancelHover();
     const card = event.target.closest('.rhine-item');
     if (card && Number(card.dataset.index) !== current) select(Number(card.dataset.index));
   }
-  // Replacing a spread under a stationary mouse emits pointerover. A real
-  // movement may change the selection, a keyboard or arrow-button turn may not.
-  layer.addEventListener('pointermove', event => { if (event.pointerType !== 'touch') fromCard(event); });
+  // Wait for the pointer to settle so crossing adjacent sleeves on the way
+  // to the detail panel doesn't change which manuscript its buttons act on.
+  layer.addEventListener('pointermove', event => {
+    cancelHover();
+    if (event.pointerType === 'touch') return;
+    const card = event.target.closest('.rhine-item');
+    if (!card) return;
+    const index = Number(card.dataset.index);
+    if (index !== current) hoverTimer = setTimeout(() => select(index), 90);
+  });
+  layer.addEventListener('pointerleave', cancelHover);
+  layer.addEventListener('pointercancel', cancelHover);
   layer.addEventListener('focusin', fromCard);
   layer.addEventListener('click', event => {
     if (!event.target.closest('.rhine-item')) return;
@@ -105,6 +137,7 @@ export function bindRhineArchive({management, editorUrl, setProjectDate}) {
 
   return {
     update(projects, preferredId) {
+      cancelHover();
       const id = preferredId ?? entries[current]?.id;
       const wasFocused = layer.contains(document.activeElement);
       entries = projects;
@@ -115,6 +148,7 @@ export function bindRhineArchive({management, editorUrl, setProjectDate}) {
         current = -1;
         layer.replaceChildren();
         detail.hidden = true;
+        $('rhine-title').removeAttribute('title');
         for (const field of ['rhine-serial', 'rhine-title', 'rhine-main', 'rhine-updated']) $(field).textContent = '';
         $('rhine-updated').removeAttribute('datetime');
         $('rhine-updated').removeAttribute('title');

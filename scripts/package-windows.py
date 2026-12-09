@@ -22,6 +22,7 @@ ASSET = "Quillmere-Windows-x64.zip"
 REQUIRED_FILES = {
     "Quillmere.cmd", "package.json", "package-lock.json", "templates.json", "scripts/start-quillmere.ps1",
     "Check-CAS.cmd", "scripts/check-cas.ps1", "scripts/cas-packages.json", "tex-dependencies.mjs",
+    "scripts/tex-packages.json", "tex-install.mjs",
     "public/rhine-archive.js", "public/rhine-cartridge.svg", "public/rhine-readouts.js",
     "public/rhine-home.css", "public/rhine-editor.css",
 }

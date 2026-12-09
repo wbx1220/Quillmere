@@ -6,6 +6,7 @@ Quillmere · Windows x64
 首次写作可以打开「研究笔记」，也可以新建项目或导入 Overleaf 源码 ZIP。
 要编译 PDF，请安装 MiKTeX 或 TeX Live，并将需要的 TeX 程序加入 PATH。
 随附的中文示例使用 XeLaTeX、ctex 和 Fandol 字体。
+若编译日志列出待安装宏包，可在本机点击「一键安装并重新编译」。安装完成后自动保存并重编当前文稿。标为需手动检查的文件可从模板原始 ZIP 中补齐。
 Elsevier CAS 单栏和双栏模板可先双击 Check-CAS.cmd 核对依赖。工具会显示当前 XeLaTeX 的位置和缺包列表，确认安装后会重新检查，并实际编译两份带参考文献的测试稿。
 
 项目默认保存在 %LOCALAPPDATA%\Quillmere\data。备份时复制整个 data 文件夹。

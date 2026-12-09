@@ -24,6 +24,7 @@ const preview = createPreview();
 const members = createMemberPanel({root:$('share-members'), api});
 let projects = [], project = null, active = null;
 let transitioning = false, compiling = false, saving = false, saveFailure = '';
+let dependencyPlan = null, installing = null;
 let saveQueue = Promise.resolve(), toastTimer, dialogKind, submitting = false;
 let selectedDir = '';
 const initialHash = location.hash;
@@ -211,7 +212,15 @@ function renderStatus() {
   $('comments-toggle').disabled = $('review-open').disabled = !annotationsAvailable;
   $('sync-to-pdf').disabled = !annotationsAvailable;
   const target = project?.proofTarget;
-  $('compile').disabled = guestMode || !target || compiling || transitioning;
+  const installingHere = !!installing && installing === dependencyPlan;
+  if (dependencyPlan?.installId && !installingHere && dependencyPlan.revision !== project?.revision) {
+    dependencyPlan = null;
+    $('dependency-status').textContent = '项目已修改，请重新编译以更新缺包列表。';
+  }
+  $('compile').disabled = guestMode || !target || compiling || transitioning || installingHere;
+  $('dependency-install').hidden = !dependencyPlan?.installId || !canInstallDependencies();
+  $('dependency-install').disabled = $('dependency-install').hidden || !!installing || compiling || transitioning;
+  $('dependency-install').setAttribute('aria-busy', String(installingHere));
   $('compile').title = target ? `编译 ${target} (Ctrl / ⌘ + Enter)` : project?.proofError || '请先选择编译入口';
   $('quick-compile').title = $('compile').title;
   $('compile').setAttribute('aria-busy', String(compiling));
@@ -229,12 +238,12 @@ function renderStatus() {
     proxy.disabled = target.disabled || target.hidden;
   }
   const failed = project?.compileOk === false;
-  const status = compiling && project?.building === target ? '正在编译…' : failed ? (project.pdfUrl ? '编译失败，预览为上次成功版本' : '编译失败，请查看日志') :
+  const status = installingHere ? '正在安装宏包…' : compiling && project?.building === target ? '正在编译…' : failed ? (project.pdfUrl ? '编译失败，预览为上次成功版本' : '编译失败，请查看日志') :
     project && project.compiledRevision !== project.revision ? '有未编译更改' :
     project?.compileOk ? (project.buildSummary || '编译成功') : '';
   const proofStatus = guestMode && project ? (project.pdfUrl ? '项目发起人最近编译的 PDF' : '等待项目发起人编译') : status;
   $('compile-status').textContent = project?.proofError || [target, proofStatus].filter(Boolean).join(' · ');
-  $('compile-status').classList.toggle('failed', failed && !compiling);
+  $('compile-status').classList.toggle('failed', failed && !compiling && !installingHere);
   const online = project?.connection === 'online';
   $('collab-status').classList.toggle('online',online && !project?.revoked);
   $('collab-status').textContent = !project ? '' : project.revoked ? '邀请已撤销' : online ?
@@ -531,7 +540,60 @@ function setLog(open) {
   $('log-drawer').hidden = !open;
   $('log-toggle').setAttribute('aria-expanded',String(open));
 }
-function showLog(log = '', errors = []) {
+function canInstallDependencies() {
+  return !guestMode && project?.me?.role === 'owner' && !project.revoked;
+}
+function showDependencies(data) {
+  // Each log belongs to one project, target and engine. Replacing it invalidates any pending retry.
+  dependencyPlan = null;
+  $('dependency-panel').hidden = !data;
+  if (!data) return;
+  const distribution = data.distribution === 'texlive' ? 'TeX Live' : data.distribution === 'miktex' ? 'MiKTeX' : '未识别 TeX 发行版';
+  $('dependency-title').textContent = ['缺少 LaTeX 依赖', distribution, data.engine].filter(Boolean).join(' · ');
+  $('dependency-packages').hidden = !data.packages.length;
+  $('dependency-packages').textContent = '待安装宏包　' + data.packages.join('、');
+  $('dependency-unknown').hidden = !data.unknown.length;
+  $('dependency-unknown').textContent = '需手动检查的文件　' + data.unknown.join('、');
+  if (canInstallDependencies() && data.installId && data.packages.length) {
+    dependencyPlan = {installId:data.installId, revision:project.revision};
+  }
+  $('dependency-install').textContent = '一键安装并重新编译';
+  $('dependency-status').classList.remove('failed');
+  $('dependency-status').textContent = dependencyPlan
+    ? '将在本机联网安装所列宏包，完成后自动保存并重新编译。'
+    : data.unavailable || '请检查项目文件和本机 TeX 环境，补齐依赖后重新编译。';
+}
+async function installDependencies() {
+  const plan = dependencyPlan, p = project, source = active;
+  if (!plan?.installId || !canInstallDependencies() || installing || compiling || transitioning) return;
+  installing = plan;
+  $('dependency-install').textContent = '正在安装…';
+  $('dependency-status').textContent = '正在本机下载并安装宏包，期间可以继续编辑。';
+  renderStatus();
+  try {
+    const result = await api(endpoint(p,'/dependencies/install'), 'POST', {installId:plan.installId});
+    if (!result.ok) throw new Error('未能确认宏包安装结果。');
+  } catch (error) {
+    if (plan !== dependencyPlan || p !== project) return;
+    $('dependency-status').classList.add('failed');
+    $('dependency-status').textContent = '安装失败。' + error.message + (error.message.includes('重新编译') ? '' : ' 请重新编译以检查依赖。');
+    setLog(true);
+    $('dependency-panel').parentElement.scrollTop = 0;
+    return;
+  } finally {
+    // Installation IDs are single use, including after errors and interrupted requests.
+    plan.installId = null;
+    installing = null;
+    renderStatus();
+  }
+  if (plan !== dependencyPlan || p !== project || !canInstallDependencies()) return;
+  $('dependency-status').textContent = '宏包已安装。请在需要的文档中重新编译。';
+  if (active !== source || transitioning) return;
+  await compile(plan);
+}
+function showLog(log = '', errors = [], dependencies) {
+  showDependencies(dependencies);
+  $('log-text').parentElement.scrollTop = 0;
   $('log-text').textContent = log || '尚无编译记录。';
   const out = document.createDocumentFragment();
   for (const error of errors) {
@@ -541,7 +603,10 @@ function showLog(log = '', errors = []) {
     const canJump = isText(project.files.get(file)) && Number.isInteger(line) && line > 0;
     const row = document.createElement(canJump ? 'button' : 'div');
     row.className = 'error-item';
-    row.textContent = (candidate ? candidate + (line > 0 ? ':'+line : '') + '  ' : '') + error.message;
+    const message = dependencies?.installId && error === errors[0]
+      ? '缺少 ' + dependencies.files.join('、')
+      : error.message;
+    row.textContent = (candidate ? candidate + (line > 0 ? ':'+line : '') + '  ' : '') + message;
     if (canJump) {
       row.title = '定位到错误行';
       row.onclick = () => goToSourceLine(file,line);
@@ -735,17 +800,20 @@ async function openProject(id, {autoCompile = true} = {}) {
   }
   if (shouldCompile) void compile().catch(report);
 }
-async function compile() {
-  if (guestMode || !project || compiling || transitioning || !finishVisualEdit()) return;
+async function compile(retry = null) {
+  if (guestMode || !project || compiling || transitioning || (installing && installing === dependencyPlan) || !finishVisualEdit()) return;
   const p = project;
   syncProof(p);
+  if (retry && retry !== dependencyPlan) return;
   const target = p.proofTarget, engine = p.engine, revision = p.revision;
   if (!target) return;
   p.building = target;
+  if (retry) $('dependency-status').textContent = '宏包已安装，正在重新编译…';
   compiling = true; editor.lock(true); renderStatus();
   preview.empty('正在编译', target);
   try {
     await saveAll(p);
+    if (retry && (retry !== dependencyPlan || !canInstallDependencies())) return;
     const pending = api(endpoint(p,'/compile'), 'POST', {target});
     editor.lock(false);
     if (visualMode) visual.setReadOnly($('source').readOnly);
@@ -753,7 +821,7 @@ async function compile() {
     if (p !== project || p.proofTarget !== target || p.engine !== engine) return;
     p.proofTicket++;
     p.compileOk = result.ok;
-    showLog(result.log || '',result.errors || []);
+    showLog(result.log || '',result.errors || [],result.ok ? null : result.dependencies);
     if (result.ok) {
       const notes = result.warnings?.length || 0;
       p.buildSummary = ['编译成功', result.engine, notes ? `${notes} 条提示，见日志` : ''].filter(Boolean).join(' · ');
@@ -762,7 +830,7 @@ async function compile() {
       if (p.pdfUrl) await preview.open(p.pdfUrl,pdfFilename(p));
     } else {
       setLog(true);
-      preview.empty('编译失败','请查看编译日志并修正源码');
+      preview.empty('编译失败',result.dependencies ? '请在编译日志中检查缺少的依赖' : '请查看编译日志并修正源码');
     }
   } catch (error) {
     if (p !== project || p.proofTarget !== target || p.engine !== engine) return;
@@ -1034,6 +1102,7 @@ $('name-dialog').addEventListener('cancel', e => { if (submitting) e.preventDefa
 $('name-form').onsubmit = submitName;
 $('save').onclick = () => void saveAll().catch(report);
 $('compile').onclick = () => void compile().catch(report);
+$('dependency-install').onclick = () => void installDependencies().catch(report);
 $('quick-compile').onclick = () => { setView('preview'); $('compile').click(); };
 $('log-toggle').onclick = () => setLog($('log-drawer').hidden);
 $('close-log').onclick = () => setLog(false);

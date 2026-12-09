@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { installedProgram, toolDirs } from './tex-tools.mjs';
-import { additionalMissingStyles, dependencyInstallHint } from './tex-dependencies.mjs';
+import { additionalMissingStyles, dependencyInstallHint, resolveDependencies } from './tex-dependencies.mjs';
 import { publishSyncTeX } from './synctex.mjs';
 
 const runFile = promisify(execFile);
@@ -13,7 +13,17 @@ const buildBudgetMs = 120_000;
 const maxOutputBytes = 2 * 1024 * 1024;
 const missingStyle = /\bLaTeX Error:\s*File\s+[`'‘"]([^`'’"\r\n]+\.(?:sty|cls))['’"]\s+not\s+found\b/i;
 
-function readDiagnostics(output, main, workDir, projectRoot, distribution) {
+const missingBibStyle = /^I couldn't open style file\s+([^\r\n]+\.bst)\s*$/im;
+const missingMetric = /\bFont\s+[^\r\n=]{1,160}=\s*([a-z0-9_.-]+)(?:\s+at\s+[0-9.]+pt)?\s+not loadable:\s*Metric \(TFM\) file not found/i;
+const missingTypeOne = /\(file\s+([a-z0-9_.-]+\.pfb)\):\s*cannot open Type 1 font file/i;
+
+export function missingEngineDependency(output) {
+  const metric = missingMetric.exec(output)?.[1];
+  if (metric) return metric + '.tfm';
+  return missingStyle.exec(output)?.[1] ?? missingTypeOne.exec(output)?.[1];
+}
+
+function readDiagnostics(output, main, workDir, projectRoot, distribution, missing) {
   const errors = [];
   for (const text of output.split(/\r?\n/)) {
     const match = /^\s*(.+\.(?:tex|sty|cls|bib|bst|bbl|ltx)):(\d+):\s*(.+)$/i.exec(text);
@@ -23,11 +33,10 @@ function readDiagnostics(output, main, workDir, projectRoot, distribution) {
     errors.push({ file, line: Number(match[2]), message: match[3] });
   }
   const line = /^l\.(\d+)\b/m.exec(output)?.[1];
-  const missing = missingStyle.exec(output)?.[1];
   if (missing) {
     // MiKTeX may print the missing file without a location, then attach the
     // location to "Emergency stop." on the next line of input.
-    let index = errors.findIndex(error => missingStyle.test(error.message));
+    let index = errors.findIndex(error => missingEngineDependency(error.message) === missing);
     if (index < 0) index = errors.findIndex(error => /^Emergency stop\./i.test(error.message));
     const [location] = index < 0 ? [] : errors.splice(index, 1);
     errors.unshift({
@@ -184,8 +193,9 @@ export async function compileProject({ sourceDir, main, outputDir, engine: reque
     } catch (error) {
       const output = [error.stdout, error.stderr].filter(Boolean).join('\n').trimEnd();
       logs.push(output);
-      errors = readDiagnostics(output, main, workDir, projectRoot, distribution);
-      if (command === engineExecutable) failedStyle = missingStyle.exec(output)?.[1];
+      if (command === engineExecutable) failedStyle = missingEngineDependency(output);
+      else if (stage === 'BibTeX') failedStyle = missingBibStyle.exec(output)?.[1];
+      errors = readDiagnostics(output, main, workDir, projectRoot, distribution, failedStyle);
       if (error.killed || error.signal) throw new Error('编译已超时或被中止。');
       if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw new Error('编译日志过大，请检查重复错误。');
       throw new Error(`${stage}失败，请查看编译日志。`);
@@ -313,6 +323,7 @@ export async function compileProject({ sourceDir, main, outputDir, engine: reque
       warn(message) { warnings.push(message); logs.push(message); } });
     return { ok: true, log: logs.join('\n'), errors: [], ...metadata() };
   } catch (error) {
+    let dependencies;
     if (failedStyle && errors.length) {
       // Diagnose on failure only; an optional or computed package must never
       // prevent an otherwise valid manuscript from compiling.
@@ -320,19 +331,18 @@ export async function compileProject({ sourceDir, main, outputDir, engine: reque
         executable:engineExecutable, engine, workDir, projectRoot, main, environment,
         deadline:Math.min(deadline, Date.now() + 5000),
       }, failedStyle, errors[0].file).catch(() => []);
+      dependencies = {...resolveDependencies([failedStyle, ...missing], distribution), engine};
       if (missing.length) {
-        const report = '另在项目导言、类或样式文件的显式引用中检测到本机找不到 ' + missing.join('、') + '。';
+        const report = '还缺少以下模板依赖：' + missing.join('、') + '。';
         errors[0].message = '缺少 LaTeX 依赖文件 ' + failedStyle + '。' + report +
           dependencyInstallHint([failedStyle, ...missing], distribution);
         logs.push(report);
       }
-      if (process.platform === 'win32' && /^(?:cas-(?:sc|dc)\.cls|cas-common\.sty)$/i.test(path.basename(errors[0].file))) {
-        errors[0].message += '在运行 Quillmere 的电脑上双击 Check-CAS.cmd，可检查整套 CAS 模板并试编单栏和双栏样稿。';
-      }
+      logs.push(dependencyInstallHint(dependencies.files, distribution));
     }
     const message = error.message;
     logs.push(message);
-    return { ok: false, log: logs.join('\n'), errors: errors.length ? errors : [{ file: main, line: null, message }], ...metadata() };
+    return { ok: false, log: logs.join('\n'), errors: errors.length ? errors : [{ file: main, line: null, message }], dependencies, ...metadata() };
   } finally {
     if (stagedPdf) await rm(stagedPdf, { force: true });
     if (projectRoot) await rm(projectRoot, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });

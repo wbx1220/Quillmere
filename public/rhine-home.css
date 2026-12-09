@@ -91,7 +91,7 @@ html[data-theme="rhine"] {
   }
   .rhine-masthead:has(.rhine-detail[hidden]) { display: none; }
   .rhine-stage {
-    position: relative; isolation: isolate; display: grid; align-content: center; min-width: 0;
+    position: relative; isolation: isolate; display: grid; align-self: start; align-content: center; min-width: 0;
     min-height: clamp(330px, 53vh, 590px); padding: clamp(18px, 4vw, 60px) 0 65px;
     background:
       radial-gradient(ellipse at 55% 63%, #c1beb03b 0, transparent 60%),
@@ -103,16 +103,23 @@ html[data-theme="rhine"] {
     mask-image: linear-gradient(165deg, #0003, #0007 65%, #0002);
   }
   .rhine-array {
-    display: block; width: 100%; height: auto; overflow: visible;
+    display: block; width: 100%; height: auto; overflow: hidden;
+    mask-image: radial-gradient(ellipse 56% 57% at 50% 50%, #000 52%, #000b 71%, transparent 90%);
     user-select: none; -webkit-user-select: none;
   }
+  #rhine-plates { pointer-events: none; }
   .rhine-item { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+  .rhine-tab { fill: #e6d2ac; }
+  .rhine-item[aria-pressed=true] .rhine-tab { fill: #deb16e; }
   .rhine-card-number {
     fill: #53594d; font-family: var(--mono); font-weight: 550;
     font-variant-numeric: tabular-nums; letter-spacing: .08em;
   }
   .rhine-item[aria-pressed=true] .rhine-card-number { fill: var(--graphite); font-weight: 700; }
-  .rhine-hit { fill: transparent; pointer-events: all; stroke: transparent; vector-effect: non-scaling-stroke; }
+  .rhine-hit, .rhine-edge-hit, .rhine-face-hit {
+    fill: transparent; stroke: transparent; vector-effect: non-scaling-stroke;
+  }
+  .rhine-hit, .rhine-edge-hit, .rhine-item[aria-pressed=true] .rhine-face-hit { pointer-events: all; }
   .rhine-item:focus-visible .rhine-hit { stroke: var(--accent); stroke-width: 2px; }
   .rhine-browse {
     position: absolute; inset: auto clamp(14px, 2.8vw, 42px) 13px;
@@ -146,6 +153,7 @@ html[data-theme="rhine"] {
   #rhine-serial { display: inline-block; }
   #rhine-title {
     margin: 12px 0 0; overflow-wrap: anywhere; text-wrap: balance; color: var(--graphite);
+    max-height: 3lh; overflow: auto; scrollbar-width: thin;
     font: 500 clamp(25px, 2.55vw, 42px)/1.24 var(--display); letter-spacing: -.035em;
   }
   .rhine-meta {
@@ -158,6 +166,7 @@ html[data-theme="rhine"] {
   .rhine-meta dt { color: var(--muted); font-size: 12px; }
   .rhine-meta dd {
     min-width: 0; margin: 0; font: 13px/1.5 var(--mono);
+    max-height: 3lh; overflow: auto; scrollbar-width: thin;
     font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
   }
   .rhine-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: clamp(17px, 2.8vw, 40px); }
@@ -239,6 +248,12 @@ html[data-theme="rhine"] {
     .rhine-actions .row-actions { left: 0; right: auto; }
   }
   @media (max-width: 640px) {
+    .rhine-array {
+      mask-image: linear-gradient(to right, transparent, #000 15% 85%, transparent),
+                  linear-gradient(transparent, #000 16% 78%, transparent);
+      mask-composite: intersect;
+    }
+    .rhine-card-number { font-size: 11px; }
     .library { --edge: clamp(14px, 4.5vw, 25px); }
     .library-spine {
       grid-template-columns: 1fr auto; grid-template-rows: auto auto;
@@ -284,14 +299,16 @@ html[data-theme="rhine"] {
   to { opacity: 1; translate: 0 0; }
 }
 
-.rhine-plate { transform: translateY(var(--lift, 0px)); }
+.rhine-divider { transform: translateY(var(--lift, 0px)); }
+.rhine-plate { transform: translateY(-10px); }
+.rhine-plate.is-selected { transform: translateY(-75px); }
 .rhine-scan { opacity: 0; }
-.rhine-optics { opacity: .27; filter: blur(.65px); }
+.rhine-optics { opacity: 0; }
 .rhine-plate.is-selected .rhine-optics { opacity: 1; filter: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   html[data-theme="rhine"] .rhine-array { animation: rhine-array-in 620ms cubic-bezier(.2,.78,.24,1) both; }
-  .rhine-plate { transition: transform 540ms cubic-bezier(.19,.8,.23,1); }
+  .rhine-plate, .rhine-divider { transition: transform 540ms cubic-bezier(.19,.8,.23,1); }
   .rhine-plate.is-selected {
     transition-duration: 680ms;
     transition-timing-function: linear(0, .24 15%, .32 25%, .33 36%, .76 60%, .96 81%, 1);
